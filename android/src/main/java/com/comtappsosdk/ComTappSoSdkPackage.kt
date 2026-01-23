@@ -1,33 +1,45 @@
 package com.comtappsosdk
 
 import com.facebook.react.BaseReactPackage
+import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.module.model.ReactModuleInfo
 import com.facebook.react.module.model.ReactModuleInfoProvider
 import java.util.HashMap
+import com.facebook.react.uimanager.ViewManager
 
-class ComTappSoSdkPackage : BaseReactPackage() {
-  override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? {
-    return if (name == ComTappSoSdkModule.NAME) {
-      ComTappSoSdkModule(reactContext)
-    } else {
-      null
-    }
+class ComTappSoSdkPackage : ReactPackage {
+
+  private val isTurbo: Boolean
+    get() = BuildConfig.IS_NEW_ARCHITECTURE_ENABLED
+
+  // Legacy: create a list of native modules
+  override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> {
+    return listOf(ComTappSoSdkModule(reactContext))
   }
 
-  override fun getReactModuleInfoProvider(): ReactModuleInfoProvider {
+  // If you don’t have any custom view managers, return an empty list
+  override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> {
+    return emptyList()
+  }
+
+
+  // (Optional) For TurboModules support in newer RN versions
+  fun getReactModuleInfoProvider(): ReactModuleInfoProvider {
     return ReactModuleInfoProvider {
-      val moduleInfos: MutableMap<String, ReactModuleInfo> = HashMap()
+      val moduleInfos = HashMap<String, ReactModuleInfo>()
       moduleInfos[ComTappSoSdkModule.NAME] = ReactModuleInfo(
         ComTappSoSdkModule.NAME,
         ComTappSoSdkModule.NAME,
-        false,  // canOverrideExistingModule
-        false,  // needsEagerInit
-        false,  // isCxxModule
-        true // isTurboModule
+        false,
+        false,
+        true,
+        false,
+        isTurbo // This flag can control TurboModules
       )
       moduleInfos
     }
   }
 }
+
