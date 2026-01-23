@@ -1,7 +1,46 @@
 import { TurboModuleRegistry, type TurboModule } from 'react-native';
+import { type UnsafeObject } from 'react-native/Libraries/Types/CodegenTypes';
 
 export interface Spec extends TurboModule {
-  multiply(a: number, b: number): number;
+  start(authToken: string, env: string, tappToken: string): void;
+
+  url(
+    influencer: string,
+    adGroup?: string,
+    creative?: string,
+    data?: { [key: string]: string }
+  ): Promise<string>;
+
+  handleTappEvent(
+    eventAction: number,
+    customValue?: string,
+    metadata?: UnsafeObject
+  ): Promise<string>;
+
+  fetchLinkData(deepLink: string): Promise<{
+    error: boolean;
+    message?: string;
+    tappUrl?: string;
+    attrTappUrl?: string;
+    influencer?: string;
+    data?: { [key: string]: string };
+    isFirstSession?: boolean;
+    deepLink?: string;
+  }>;
+
+  shouldProcess(deepLink: string): boolean;
+
+  fetchOriginLinkData(): Promise<{
+    error: boolean;
+    message?: string;
+    tappUrl?: string;
+    attrTappUrl?: string;
+    influencer?: string;
+    data?: { [key: string]: string };
+    isFirstSession?: boolean;
+  }>;
+
+  simulateTestEvent(): void;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('ComTappSoSdk');
