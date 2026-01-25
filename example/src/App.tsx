@@ -27,6 +27,59 @@ import {
 } from '../../src/events';
 import { EventAction } from '../../src/Types';
 
+const Section = ({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) => (
+  <View style={styles.card}>
+    <Text style={styles.cardTitle}>{title}</Text>
+    {children}
+  </View>
+);
+
+const CustomButton = ({
+  title,
+  onPress,
+  variant = 'primary',
+}: {
+  title: string;
+  onPress: () => void;
+  variant?: 'primary' | 'secondary' | 'outline' | 'danger';
+}) => {
+  let backgroundColor = '#4F46E5'; // Default Primary (Indigo)
+  let textColor = '#FFFFFF';
+  let borderWidth = 0;
+  let borderColor = 'transparent';
+
+  switch (variant) {
+    case 'secondary':
+      backgroundColor = '#10B981'; // Emerald
+      break;
+    case 'outline':
+      backgroundColor = 'transparent';
+      textColor = '#4F46E5';
+      borderWidth = 1.5;
+      borderColor = '#4F46E5';
+      break;
+    case 'danger':
+      backgroundColor = '#EF4444'; // Red
+      break;
+  }
+
+  return (
+    <TouchableOpacity
+      style={[styles.button, { backgroundColor, borderWidth, borderColor }]}
+      onPress={onPress}
+      activeOpacity={0.8}
+    >
+      <Text style={[styles.buttonText, { color: textColor }]}>{title}</Text>
+    </TouchableOpacity>
+  );
+};
+
 export default function App() {
   const [influencer, setInfluencer] = useState('');
   const [testUrl, setTestUrl] = useState(
@@ -149,59 +202,6 @@ export default function App() {
       console.error('Error fetching origin link data:', error);
       Alert.alert('Error', error.message || 'An unexpected error occurred.');
     }
-  };
-
-  const Section = ({
-    title,
-    children,
-  }: {
-    title: string;
-    children: React.ReactNode;
-  }) => (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>{title}</Text>
-      {children}
-    </View>
-  );
-
-  const CustomButton = ({
-    title,
-    onPress,
-    variant = 'primary',
-  }: {
-    title: string;
-    onPress: () => void;
-    variant?: 'primary' | 'secondary' | 'outline' | 'danger';
-  }) => {
-    let backgroundColor = '#4F46E5'; // Default Primary (Indigo)
-    let textColor = '#FFFFFF';
-    let borderWidth = 0;
-    let borderColor = 'transparent';
-
-    switch (variant) {
-      case 'secondary':
-        backgroundColor = '#10B981'; // Emerald
-        break;
-      case 'outline':
-        backgroundColor = 'transparent';
-        textColor = '#4F46E5';
-        borderWidth = 1.5;
-        borderColor = '#4F46E5';
-        break;
-      case 'danger':
-        backgroundColor = '#EF4444'; // Red
-        break;
-    }
-
-    return (
-      <TouchableOpacity
-        style={[styles.button, { backgroundColor, borderWidth, borderColor }]}
-        onPress={onPress}
-        activeOpacity={0.8}
-      >
-        <Text style={[styles.buttonText, { color: textColor }]}>{title}</Text>
-      </TouchableOpacity>
-    );
   };
 
   return (
