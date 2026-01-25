@@ -19,7 +19,7 @@ The Tapp React Native SDK allows you to integrate Tapp's powerful attribution an
 
 - 🚀 **Easy Initialization**: Single configuration step for both platforms.
 - 📊 **Event Tracking**: 40+ predefined event types plus support for custom events.
-- 🔗 **Deep Linking**: robust support for direct and deferred deep linking.
+- 🔗 **Deep Linking**: Robust support for direct and deferred deep linking.
 - 🌐 **Affiliate URL Generation**: Create tracking links programmatically.
 - ⚡ **TurboModules Support**: Ready for React Native's New Architecture.
 
@@ -127,7 +127,8 @@ const checkAttribution = async () => {
     console.log('Campaign:', result.data?.campaign);
     console.log('Is First Session:', result.isFirstSession);
   } else {
-    console.log('Attribution Error/Empty:', result.message);
+    // Note: This is NOT a fatal error, just means no attribution data was found or config is empty
+    console.log('Attribution Info:', result.message);
   }
 };
 ```
@@ -140,9 +141,15 @@ import { fetchLinkData, shouldProcess } from 'com-tapp-so-sdk';
 
 // In your deep link handler
 const handleUrl = async (url: string) => {
-  if (shouldProcess(url)) {
+  // shouldProcess is async to support both architectures safely
+  const canProcess = await shouldProcess(url);
+  
+  if (canProcess) {
     const linkData = await fetchLinkData(url);
-    console.log('Tapp Deep Link Data:', linkData);
+    if (!linkData.error) {
+      console.log('Tapp Deep Link Data:', linkData);
+      console.log('Target Content:', linkData.tappUrl);
+    }
   } else {
     // Handle standard deep link
   }
@@ -197,14 +204,34 @@ Tracks a user event.
 Fetches attribution data for the current installation/session (deferred deep linking).
 
 **Response (`TappLinkDataResponse`):**
-- `error`: `boolean`
-- `data`: `{ [key: string]: string }` (campaign params, etc.)
-- `tappUrl`: `string`
-- `isFirstSession`: `boolean`
+- `error`: `boolean` — Indicates if the SDK encountered an issue (e.g. network error).
+- `message`: `string | null` — Error description or info message.
+- `tappUrl`: `string | null` — The deep link URL.
+- `attrTappUrl`: `string | null` — The attributed URL.
+- `influencer`: `string | null` — The influencer associated with the link.
+- `data`: `{ [key: string]: string }` — Custom link data (never null, empty object if none).
+- `isFirstSession`: `boolean` — `true` if this is the first app launch.
+
+### `fetchLinkData(deepLink: string): Promise<TappLinkDataResponse>`
+
+Resolves link data for a specific URL string (used for direct deep linking).
+
+**Returns**: Same response shape as `fetchOriginLinkData`.
+
+### `shouldProcess(deepLink: string): Promise<boolean>`
+
+Checks if the provided URL should be processed by the Tapp SDK.
+Returns `true` if it matches Tapp domains/schemes, `false` otherwise.
 
 ### `url(influencer: string, adGroup?: string, creative?: string, data?: object): Promise<string>`
 
 Generates a tracking URL for the specified parameters.
+
+## SDK Guarantees
+
+- **No Throw on Attribution**: `fetchOriginLinkData` and `fetchLinkData` do **not** reject (throw) for standard SDK states (e.g., empty config, no attribution, network error). They resolve an object with `error: true` and a `message`. You should check `response.error` instead of using `try/catch`.
+- **Cross-Platform Consistency**: The response shapes for attribution data are identical on iOS and Android.
+- **Null Safety**: Optional string fields (`tappUrl`, `influencer`) are returned as `null` (not `undefined` or empty strings) when no value is present, allowing for strict type checking.
 
 ## Architecture Notes
 
@@ -230,17 +257,6 @@ No additional configuration is required; the SDK automatically detects the archi
 **Events not showing in Dashboard**
 - Check if `env` is set to `'SANDBOX'` while looking at live data (or vice versa).
 - Verify internet connectivity on the device/simulator.
-
-## Contributing
-
-We welcome contributions! Please follow this workflow:
-
-1.  **Fork & Clone**: Clone the repository to your local machine.
-2.  **Create a Branch**: Always create a new branch for your changes (`git checkout -b fix/issue-description`).
-3.  **Install Dependencies**: Run `yarn` in the root directory.
-4.  **Run Example App**: Use `yarn example ios` or `yarn example android` to test your changes.
-5.  **Commit & Push**: Commit your changes and push to your fork.
-6.  **Open a PR**: Submit a Pull Request to the `main` branch.
 
 ## License
 
