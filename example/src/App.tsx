@@ -131,7 +131,12 @@ export default function App() {
       return;
     }
     try {
-      const result = await url(influencer);
+      const result = await url(
+        influencer,
+        'test_ad_group',
+        'test_creative',
+        { campaign: 'test_campaign', source: 'example_app' }
+      );
       Alert.alert('Success', `Generated URL: ${result}`);
     } catch (error: any) {
       console.error('Error generating URL:', error);
@@ -173,7 +178,7 @@ export default function App() {
   const handleShouldProcess = async () => {
     try {
       console.log('testUrl', testUrl);
-      const result = shouldProcess(testUrl);
+      const result = await shouldProcess(testUrl);
       console.log('result', result);
       Alert.alert('Result', `Should Process: ${result}`);
     } catch (error: any) {

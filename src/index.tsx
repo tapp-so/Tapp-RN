@@ -56,7 +56,7 @@ export function fetchLinkData(deepLink: string): Promise<TappLinkDataResponse> {
   return ComTappSoSdk.fetchLinkData(deepLink);
 }
 
-export function shouldProcess(deepLink: string): boolean {
+export function shouldProcess(deepLink: string): Promise<boolean> {
   if (Platform.OS === 'web') {
     unsupportedPlatformMessage('shouldProcess');
   }
