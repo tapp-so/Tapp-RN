@@ -247,18 +247,18 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
     }
   }
 
-  @ReactMethod(isBlockingSynchronousMethod = true)
-  fun shouldProcess(deepLink: String?): Boolean {
+  @ReactMethod
+  fun shouldProcess(deepLink: String?, promise: Promise?) {
     if (!::tapp.isInitialized) {
       tapp = Tapp(reactApplicationContext)
     }
-    return try {
+    try {
       val process = tapp.shouldProcess(deepLink)
       Logger.logInfo("shouldProcess run for deepLink: $deepLink with process $process")
-      process
+      promise?.resolve(process)
     } catch (e: Exception) {
-      Logger.logError("HANDLE_EVENT_ERROR ${e.message ?: "An unexpected error occurred"}")
-      false
+      Logger.logError("SHOULD_PROCESS_ERROR ${e.message ?: "An unexpected error occurred"}")
+      promise?.resolve(false)
     }
   }
 

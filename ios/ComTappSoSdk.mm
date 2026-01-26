@@ -86,15 +86,18 @@ getTurboModule:(const facebook::react::ObjCTurboModule::InitParams &)params {
 #endif
 
 #if defined(RCT_NEW_ARCH_ENABLED)
-- (NSNumber *)shouldProcess:(NSString *)deepLink {
+RCT_EXPORT_METHOD(shouldProcess:(NSString *)deepLink
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject) {
   NSURL *url = [NSURL URLWithString:deepLink];
   if (!url) {
     NSLog(@"Invalid URL: %@", deepLink);
-    return @(NO);
+    resolve(@(NO));
+    return;
   }
   BOOL result = [Tapp shouldProcessWithUrl:url];
   NSLog(@"shouldProcess returned: %@ for URL: %@", result ? @"YES" : @"NO", deepLink);
-  return @(result);
+  resolve(@(result));
 }
 #else
 RCT_EXPORT_METHOD(shouldProcess:(NSString *)deepLink

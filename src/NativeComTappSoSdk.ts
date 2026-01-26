@@ -28,7 +28,7 @@ export interface Spec extends TurboModule {
     deepLink?: string;
   }>;
 
-  shouldProcess(deepLink: string): boolean;
+  shouldProcess(deepLink: string): Promise<boolean>;
 
   fetchOriginLinkData(): Promise<{
     error: boolean;

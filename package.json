@@ -47,14 +47,14 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://www.tapp.so/.git"
+    "url": "git+https://github.com/tapp-so/Tapp-RN"
   },
-  "author": "tapp.so <nick@tapp.so> (https://www.tapp.so/)",
+  "author": "nick@tapp.so <nick@tapp.so> (https://www.tapp.so/)",
   "license": "MIT",
   "bugs": {
-    "url": "https://www.tapp.so//issues"
+    "url": "https://github.com/tapp-so/Tapp-RN/issues"
   },
-  "homepage": "https://www.tapp.so/#readme",
+  "homepage": "https://github.com/tapp-so/Tapp-RN#readme",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
