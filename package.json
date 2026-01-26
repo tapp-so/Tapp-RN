@@ -2,6 +2,10 @@
   "name": "com-tapp-so-sdk",
   "version": "0.1.0",
   "description": "react native tapp sdk",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
   "exports": {
@@ -85,8 +89,8 @@
     "typescript": "^5.9.2"
   },
   "peerDependencies": {
-    "react": "*",
-    "react-native": "*"
+    "react": ">=17",
+    "react-native": ">=0.70.0"
   },
   "workspaces": [
     "example"
@@ -161,8 +165,5 @@
     "languages": "kotlin-objc",
     "type": "turbo-module",
     "version": "0.54.8"
-  },
-  "dependencies": {
-    "react-native-gradle-plugin": "^0.71.19"
   }
 }
