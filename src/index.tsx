@@ -84,5 +84,31 @@ export function simulateTestEvent(): void {
   return ComTappSoSdk.simulateTestEvent();
 }
 
+// DEBUG-only: Simulate a deferred link event for iOS testing
+// Only works in DEBUG builds on iOS
+export function simulateDeferredLink(payload?: {
+  tappUrl?: string;
+  attrTappUrl?: string;
+  influencer?: string;
+  data?: { [key: string]: string };
+  isFirstSession?: boolean;
+}): void {
+  if (Platform.OS !== 'ios') {
+    console.log('[simulateDeferredLink] Only supported on iOS');
+    return;
+  }
+  ComTappSoSdk.simulateDeferredLink(payload || {});
+}
+
+// DEBUG-only: Simulate a fail resolving URL event for iOS testing
+// Only works in DEBUG builds on iOS
+export function simulateFailResolving(url: string, error: string): void {
+  if (Platform.OS !== 'ios') {
+    console.log('[simulateFailResolving] Only supported on iOS');
+    return;
+  }
+  ComTappSoSdk.simulateFailResolving(url, error);
+}
+
 export * from './Types';
 export * from './events';

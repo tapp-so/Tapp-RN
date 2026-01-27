@@ -3,6 +3,8 @@ import {
   url,
   handleTappEvent,
   simulateTestEvent,
+  simulateDeferredLink,
+  simulateFailResolving,
   shouldProcess,
   fetchLinkData,
   fetchOriginLinkData,
@@ -96,6 +98,7 @@ export default function App() {
     const subscription = addDeferredLinkListener((linkData) => {
       console.log('Deferred link data received:', linkData);
       // Handle the link data, e.g. navigate based on linkData.tappUrl
+      Alert.alert('Deferred link data received:', JSON.stringify(linkData));
     });
 
     const testSubscription = addTestListener((data) => {
@@ -286,6 +289,43 @@ export default function App() {
               title="Simulate Native Event"
               onPress={() => simulateTestEvent()}
               variant="outline"
+            />
+            <View style={styles.spacer} />
+            <Text style={styles.description}>
+              iOS only: Simulate deferred link event.
+            </Text>
+            <CustomButton
+              title="Simulate Deferred Link (iOS)"
+              onPress={() => {
+                simulateDeferredLink({
+                  tappUrl: 'tapp://simulated-test',
+                  influencer: 'test_influencer',
+                  isFirstSession: true,
+                });
+                Alert.alert(
+                  'Simulated',
+                  'Deferred link event sent (check listener)'
+                );
+              }}
+              variant="secondary"
+            />
+            <View style={styles.spacer} />
+            <Text style={styles.description}>
+              iOS only: Simulate fail resolving URL event.
+            </Text>
+            <CustomButton
+              title="Simulate Fail Resolving (iOS)"
+              onPress={() => {
+                simulateFailResolving(
+                  'tapp://invalid-link',
+                  'Simulated error for testing'
+                );
+                Alert.alert(
+                  'Simulated',
+                  'Fail resolving event sent (check listener)'
+                );
+              }}
+              variant="danger"
             />
           </Section>
 

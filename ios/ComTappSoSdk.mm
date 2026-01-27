@@ -306,6 +306,67 @@ RCT_EXPORT_METHOD(simulateTestEvent) {
   NSLog(@"[ComTappSoSdk] simulateTestEvent is unsupported on iOS");
 }
 
+// DEBUG-only: Simulate a deferred link event for testing
+// This should only be used in development for verifying event delivery
+RCT_EXPORT_METHOD(simulateDeferredLink:(NSDictionary *)payload) {
+#ifdef DEBUG
+  // Guard against nil payload from JS
+  NSDictionary *safePayload = payload ?: @{};
+  NSLog(@"[ComTappSoSdk] simulateDeferredLink called with: %@", safePayload);
+  
+  // Build result on main thread to avoid any thread issues
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSDictionary *result = @{
+      @"error": @(NO),
+      @"message": [NSNull null],
+      @"tappUrl": safePayload[@"tappUrl"] ?: @"tapp://simulated",
+      @"attrTappUrl": safePayload[@"attrTappUrl"] ?: @"tapp://simulated/attributed",
+      @"influencer": safePayload[@"influencer"] ?: @"test_influencer",
+      @"data": safePayload[@"data"] ?: @{},
+      @"isFirstSession": safePayload[@"isFirstSession"] ?: @(YES)
+    };
+    
+    TappEventEmitter *emitter = [TappEventEmitter shared];
+    if (emitter) {
+      [emitter emitOrBuffer:kOnDeferredLinkReceived body:result];
+      NSLog(@"[ComTappSoSdk] simulateDeferredLink emitted successfully");
+    } else {
+      NSLog(@"[ComTappSoSdk] simulateDeferredLink: No emitter available");
+    }
+  });
+#else
+  NSLog(@"[ComTappSoSdk] simulateDeferredLink is only available in DEBUG builds");
+#endif
+}
+
+// DEBUG-only: Simulate a fail resolving URL event for testing
+RCT_EXPORT_METHOD(simulateFailResolving:(NSString *)url errorMessage:(NSString *)errorMessage) {
+#ifdef DEBUG
+  // Guard against nil values from JS
+  NSString *safeUrl = url ?: @"tapp://unknown";
+  NSString *safeError = errorMessage ?: @"Simulated error for testing";
+  NSLog(@"[ComTappSoSdk] simulateFailResolving called with url: %@, error: %@", safeUrl, safeError);
+  
+  // Build result and emit on main thread
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSDictionary *result = @{
+      @"url": safeUrl,
+      @"error": safeError
+    };
+    
+    TappEventEmitter *emitter = [TappEventEmitter shared];
+    if (emitter) {
+      [emitter emitOrBuffer:kOnDidFailResolvingURL body:result];
+      NSLog(@"[ComTappSoSdk] simulateFailResolving emitted successfully");
+    } else {
+      NSLog(@"[ComTappSoSdk] simulateFailResolving: No emitter available");
+    }
+  });
+#else
+  NSLog(@"[ComTappSoSdk] simulateFailResolving is only available in DEBUG builds");
+#endif
+}
+
 // ----------------------------------------------------------------------
 // (Keep all existing methods below unchanged.)
 // ----------------------------------------------------------------------
@@ -313,21 +374,15 @@ RCT_EXPORT_METHOD(simulateTestEvent) {
 
 #pragma mark - TappDelegate Methods
 
-// Helper to ensure we get a valid emitter instance, even if JS hasn't initialized it yet.
-// This prevents dropped events during cold start race conditions.
+// Helper to get the TappEventEmitter shared instance.
+// In New Architecture, we must only use the shared static instance.
+// Using self.bridge or moduleForClass causes EXC_BAD_ACCESS crashes.
 - (TappEventEmitter *)ensureEmitter {
   TappEventEmitter *emitter = [TappEventEmitter shared];
-  if (emitter) {
-    return emitter;
+  if (!emitter) {
+    NSLog(@"[ComTappSoSdk] WARNING: TappEventEmitter shared instance not yet available");
   }
-  if (!self.bridge) {
-      return nil;
-  }
-  id module = [self.bridge moduleForClass:[TappEventEmitter class]];
-  if ([module isKindOfClass:[TappEventEmitter class]]) {
-      return (TappEventEmitter *)module;
-  }
-  return nil;
+  return emitter;
 }
 
 #pragma mark - TappDelegate Methods

@@ -1,5 +1,7 @@
 package com.comtappsosdk
 
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.example.tapp.Tapp
 import com.example.tapp.models.Affiliate
@@ -31,14 +33,19 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
 
   companion object {
     const val NAME = "ComTappSoSdk"
+    private const val FLUSH_RETRY_INTERVAL_MS = 100L
+    private const val FLUSH_RETRY_MAX_DURATION_MS = 2000L
   }
 
   private lateinit var tapp: Tapp
   private var listenerCount = 0
   private val eventQueue = ConcurrentLinkedQueue<Pair<String, WritableMap?>>()
+  private val mainHandler = Handler(Looper.getMainLooper())
+  private var flushRetryStartTime: Long = 0
+  private var isFlushRetryScheduled = false
 
   init {
-    Log.i(NAME, "IS_NEW_ARCHITECTURE_ENABLED: ${BuildConfig.IS_NEW_ARCHITECTURE_ENABLED}")
+    // Module initialized
   }
   override fun getName(): String = NAME
 
@@ -47,6 +54,8 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
   fun addListener(eventName: String) {
     listenerCount++
     flushEvents()
+    // Schedule retry in case React is not active yet
+    scheduleFlushRetry()
   }
 
   // Required by NativeEventEmitter
@@ -58,10 +67,65 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  /**
+   * Check if React Native is active. Prefers hasActiveCatalystInstance(),
+   * falls back to hasActiveReactInstance() for newer RN versions.
+   */
+  private fun isReactActive(): Boolean {
+    return try {
+      reactApplicationContext.hasActiveCatalystInstance()
+    } catch (e: Exception) {
+      try {
+        // Fallback for newer React Native versions
+        val method = reactApplicationContext.javaClass.getMethod("hasActiveReactInstance")
+        method.invoke(reactApplicationContext) as Boolean
+      } catch (e2: Exception) {
+        false
+      }
+    }
+  }
+
+  /**
+   * Schedule flush retries every 100ms for up to 2 seconds.
+   * This ensures buffered events are flushed even if React wasn't active initially.
+   */
+  private fun scheduleFlushRetry() {
+    if (isFlushRetryScheduled) return
+    if (eventQueue.isEmpty()) return
+
+    isFlushRetryScheduled = true
+    flushRetryStartTime = System.currentTimeMillis()
+
+    mainHandler.postDelayed(object : Runnable {
+      override fun run() {
+        val elapsed = System.currentTimeMillis() - flushRetryStartTime
+
+        if (eventQueue.isEmpty() || listenerCount == 0) {
+          isFlushRetryScheduled = false
+          return
+        }
+
+        if (elapsed > FLUSH_RETRY_MAX_DURATION_MS) {
+          isFlushRetryScheduled = false
+          return
+        }
+
+        flushEvents()
+
+        // Continue retrying if queue still has items
+        if (!eventQueue.isEmpty()) {
+          mainHandler.postDelayed(this, FLUSH_RETRY_INTERVAL_MS)
+        } else {
+          isFlushRetryScheduled = false
+        }
+      }
+    }, FLUSH_RETRY_INTERVAL_MS)
+  }
+
   private fun emitOrBuffer(eventName: String, params: WritableMap?) {
     // If we have listeners and the React context is active, emit immediately
-    if (listenerCount > 0 && reactApplicationContext.hasActiveCatalystInstance()) {
-      reactApplicationContext.runOnUiQueueThread {
+    if (listenerCount > 0 && isReactActive()) {
+      mainHandler.post {
         emitNow(eventName, params)
       }
     } else {
@@ -72,6 +136,10 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
         if (eventQueue.size > 10) {
           eventQueue.poll()
         }
+        // Start retry scheduler if not already running
+        if (listenerCount > 0) {
+          scheduleFlushRetry()
+        }
       } catch (e: Exception) {
         Log.e(NAME, "Error buffering event: ${e.message}")
       }
@@ -79,8 +147,12 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
   }
 
   private fun flushEvents() {
-    reactApplicationContext.runOnUiQueueThread {
-      while (listenerCount > 0 && reactApplicationContext.hasActiveCatalystInstance() && !eventQueue.isEmpty()) {
+    if (!isReactActive() || listenerCount == 0) {
+      return
+    }
+
+    mainHandler.post {
+      while (listenerCount > 0 && isReactActive() && !eventQueue.isEmpty()) {
         val event = eventQueue.poll()
         if (event != null) {
           emitNow(event.first, event.second)
@@ -91,13 +163,20 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
 
   private fun emitNow(eventName: String, params: WritableMap?) {
     try {
-      if (reactApplicationContext.hasActiveCatalystInstance()) {
+      if (isReactActive()) {
         reactApplicationContext
           .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
           .emit(eventName, params)
+      } else {
+        // Re-enqueue if React became inactive
+        eventQueue.add(Pair(eventName, params))
+        scheduleFlushRetry()
       }
     } catch (e: Exception) {
       Log.e(NAME, "Error emitting event $eventName: ${e.message}")
+      // Re-enqueue on error
+      eventQueue.add(Pair(eventName, params))
+      scheduleFlushRetry()
     }
   }
 
