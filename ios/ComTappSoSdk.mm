@@ -18,28 +18,31 @@
 #endif
 
 //-------------------------------------------------------------
-// MARK: - Internal EventEmitter
+// MARK: - Internal TappEventEmitter
 // This module sends events from native to JS.
 //-------------------------------------------------------------
-@interface EventEmitter : RCTEventEmitter <RCTBridgeModule>
+@interface TappEventEmitter : RCTEventEmitter <RCTBridgeModule>
 + (instancetype)shared;
+- (void)emitOrBuffer:(NSString *)eventName body:(id)body;
 @end
 
 static NSString * const kOnDeferredLinkReceived = @"onDeferredLinkReceived";
 static NSString * const kOnDidFailResolvingURL = @"onDidFailResolvingURL";
 static NSString * const kOnTestListener = @"onTestListener";
-static EventEmitter *sharedInstance = nil;
+static TappEventEmitter *sharedInstance = nil;
 
-@implementation EventEmitter
+@implementation TappEventEmitter {
+  BOOL _hasListeners;
+  NSMutableArray<NSDictionary *> *_pendingEvents;
+}
 
-RCT_EXPORT_MODULE(EventEmitter);
+RCT_EXPORT_MODULE(TappEventEmitter);
 
 - (instancetype)init {
   if ((self = [super init])) {
     sharedInstance = self;
-    [self addListener:kOnDeferredLinkReceived];
-    [self addListener:kOnDidFailResolvingURL];
-    [self addListener:kOnTestListener];
+    _pendingEvents = [NSMutableArray new];
+    _hasListeners = NO;
   }
   return self;
 }
@@ -56,8 +59,38 @@ RCT_EXPORT_MODULE(EventEmitter);
   return @[kOnDeferredLinkReceived, kOnDidFailResolvingURL, kOnTestListener];
 }
 
-- (void)startObserving {}
-- (void)stopObserving {}
+- (void)startObserving {
+  _hasListeners = YES;
+  [self flushEvents];
+}
+
+- (void)stopObserving {
+  _hasListeners = NO;
+}
+
+- (void)emitOrBuffer:(NSString *)eventName body:(id)body {
+  // Ensure main thread for safety, as listeners are JS-side
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (self->_hasListeners) {
+      [self sendEventWithName:eventName body:body];
+    } else {
+      [self->_pendingEvents addObject:@{@"name": eventName, @"body": body ?: [NSNull null]}];
+      // Keep buffer small (last 5 events) to avoid memory issues if listeners never attach
+      if (self->_pendingEvents.count > 5) {
+        [self->_pendingEvents removeObjectAtIndex:0];
+      }
+    }
+  });
+}
+
+- (void)flushEvents {
+  dispatch_async(dispatch_get_main_queue(), ^{
+    for (NSDictionary *event in self->_pendingEvents) {
+      [self sendEventWithName:event[@"name"] body:event[@"body"]];
+    }
+    [self->_pendingEvents removeAllObjects];
+  });
+}
 
 @end
 
@@ -280,9 +313,35 @@ RCT_EXPORT_METHOD(simulateTestEvent) {
 
 #pragma mark - TappDelegate Methods
 
+// Helper to ensure we get a valid emitter instance, even if JS hasn't initialized it yet.
+// This prevents dropped events during cold start race conditions.
+- (TappEventEmitter *)ensureEmitter {
+  TappEventEmitter *emitter = [TappEventEmitter shared];
+  if (emitter) {
+    return emitter;
+  }
+  if (!self.bridge) {
+      return nil;
+  }
+  id module = [self.bridge moduleForClass:[TappEventEmitter class]];
+  if ([module isKindOfClass:[TappEventEmitter class]]) {
+      return (TappEventEmitter *)module;
+  }
+  return nil;
+}
+
+#pragma mark - TappDelegate Methods
+
 - (void)didOpenApplicationWith:(TappDeferredLinkData *)data {
   NSDictionary *result = [self dictionaryFromLinkData:data];
-  [[EventEmitter shared] sendEventWithName:@"onDeferredLinkReceived" body:result];
+  dispatch_async(dispatch_get_main_queue(), ^{
+    TappEventEmitter *emitter = [self ensureEmitter];
+    if (emitter) {
+      [emitter emitOrBuffer:kOnDeferredLinkReceived body:result];
+    } else {
+      NSLog(@"[ComTappSoSdk] ERROR: TappEventEmitter unavailable, event dropped");
+    }
+  });
 }
 
 - (void)didFailResolvingURLWithUrl:(NSURL *)url error:(NSError *)error {
@@ -290,7 +349,14 @@ RCT_EXPORT_METHOD(simulateTestEvent) {
     @"url": url.absoluteString ?: @"",
     @"error": error.localizedDescription ?: @""
   };
-  [[EventEmitter shared] sendEventWithName:@"onDidFailResolvingURL" body:result];
+  dispatch_async(dispatch_get_main_queue(), ^{
+    TappEventEmitter *emitter = [self ensureEmitter];
+    if (emitter) {
+      [emitter emitOrBuffer:kOnDidFailResolvingURL body:result];
+    } else {
+      NSLog(@"[ComTappSoSdk] ERROR: TappEventEmitter unavailable, event dropped");
+    }
+  });
 }
 
 - (NSString *)mapEventAction:(double)eventAction {

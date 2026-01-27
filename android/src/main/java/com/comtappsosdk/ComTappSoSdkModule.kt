@@ -23,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentLinkedQueue
 
 @ReactModule(name = ComTappSoSdkModule.NAME)
 class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
@@ -33,12 +34,72 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
   }
 
   private lateinit var tapp: Tapp
+  private var listenerCount = 0
+  private val eventQueue = ConcurrentLinkedQueue<Pair<String, WritableMap?>>()
 
   init {
     Log.i(NAME, "IS_NEW_ARCHITECTURE_ENABLED: ${BuildConfig.IS_NEW_ARCHITECTURE_ENABLED}")
   }
-
   override fun getName(): String = NAME
+
+  // Required by NativeEventEmitter
+  @ReactMethod
+  fun addListener(eventName: String) {
+    listenerCount++
+    flushEvents()
+  }
+
+  // Required by NativeEventEmitter
+  @ReactMethod
+  fun removeListeners(count: Int) {
+    listenerCount -= count
+    if (listenerCount < 0) {
+      listenerCount = 0
+    }
+  }
+
+  private fun emitOrBuffer(eventName: String, params: WritableMap?) {
+    // If we have listeners and the React context is active, emit immediately
+    if (listenerCount > 0 && reactApplicationContext.hasActiveCatalystInstance()) {
+      reactApplicationContext.runOnUiQueueThread {
+        emitNow(eventName, params)
+      }
+    } else {
+      // Otherwise buffer
+      try {
+        eventQueue.add(Pair(eventName, params))
+        // Cap buffer size at 10 to avoid memory leaks
+        if (eventQueue.size > 10) {
+          eventQueue.poll()
+        }
+      } catch (e: Exception) {
+        Log.e(NAME, "Error buffering event: ${e.message}")
+      }
+    }
+  }
+
+  private fun flushEvents() {
+    reactApplicationContext.runOnUiQueueThread {
+      while (listenerCount > 0 && reactApplicationContext.hasActiveCatalystInstance() && !eventQueue.isEmpty()) {
+        val event = eventQueue.poll()
+        if (event != null) {
+          emitNow(event.first, event.second)
+        }
+      }
+    }
+  }
+
+  private fun emitNow(eventName: String, params: WritableMap?) {
+    try {
+      if (reactApplicationContext.hasActiveCatalystInstance()) {
+        reactApplicationContext
+          .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+          .emit(eventName, params)
+      }
+    } catch (e: Exception) {
+      Log.e(NAME, "Error emitting event $eventName: ${e.message}")
+    }
+  }
 
 
   @ReactMethod
@@ -298,9 +359,7 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
       putString("url", response.url)
       putString("error", response.error.ifEmpty { "" })
     }
-    reactApplicationContext
-      .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
-      .emit("onDidFailResolvingURL", map)
+    emitOrBuffer("onDidFailResolvingURL", map)
   }
 
 
@@ -322,18 +381,14 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
       }
       putMap("data", dataMap)
     }
-    reactApplicationContext
-      .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
-      .emit("onDeferredLinkReceived", map)
+    emitOrBuffer("onDeferredLinkReceived", map)
   }
 
   private fun sendTestEvent(test: String) {
     val map: WritableMap = Arguments.createMap().apply {
       putString("test", test)
     }
-    reactApplicationContext
-      .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
-      .emit("onTestListener", map)
+    emitOrBuffer("onTestListener", map)
   }
 
   private fun convertResponseToMap(response: RequestModels.TappLinkDataResponse): WritableMap {

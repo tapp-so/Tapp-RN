@@ -1,8 +1,23 @@
-import { NativeEventEmitter, NativeModules } from 'react-native';
+import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
 import type { TappLinkDataResponse } from './Types';
 
-const { EventEmitter } = NativeModules;
-const eventEmitter = new NativeEventEmitter(EventEmitter);
+const { TappEventEmitter } = NativeModules;
+import ComTappSoSdkTurbo from './NativeComTappSoSdk';
+
+const eventEmitterModule =
+  Platform.OS === 'ios'
+    ? TappEventEmitter
+    : Platform.OS === 'android'
+      ? ComTappSoSdkTurbo
+      : undefined;
+
+if (!eventEmitterModule) {
+  console.warn(
+    `[TappSDK] Event emitter module is undefined for platform: ${Platform.OS}. Events will not be received.`
+  );
+}
+
+const eventEmitter = new NativeEventEmitter(eventEmitterModule);
 
 export function addDeferredLinkListener(
   listener: (response: TappLinkDataResponse) => void

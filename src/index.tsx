@@ -1,5 +1,5 @@
 import ComTappSoSdk from './NativeComTappSoSdk';
-import { Platform } from 'react-native';
+import { Platform, NativeModules } from 'react-native';
 import {
   EventAction,
   type InitConfig,
@@ -15,6 +15,13 @@ const unsupportedPlatformMessage = (methodName: string) => {
 export function start(config: InitConfig): void {
   if (Platform.OS === 'web') {
     unsupportedPlatformMessage('start');
+  }
+  // Force-init the event emitter module to prevent race conditions
+  if (Platform.OS === 'ios') {
+    const { TappEventEmitter } = NativeModules;
+    if (TappEventEmitter) {
+      /* no-op access to trigger init */
+    }
   }
   ComTappSoSdk.start(config.authToken, config.env, config.tappToken);
 }

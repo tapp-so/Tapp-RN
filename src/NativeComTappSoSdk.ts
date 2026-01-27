@@ -41,6 +41,9 @@ export interface Spec extends TurboModule {
   }>;
 
   simulateTestEvent(): void;
+
+  addListener(eventName: string): void;
+  removeListeners(count: number): void;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('ComTappSoSdk');
