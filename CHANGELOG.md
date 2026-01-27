@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-01-27
+
+### Fixed
+- **Android**: Cold-start event buffering with flush retry scheduler (100ms interval, 2s max).
+- **Android**: `isReactActive()` helper with fallback for New Architecture.
+- **Android**: Re-enqueue events on emit failure for guaranteed delivery.
+- **iOS**: Fixed `EXC_BAD_ACCESS` crash by removing `self.bridge`/`moduleForClass` usage.
+- **iOS**: Fixed TurboModule type mismatch using `UnsafeObject` for simulation methods.
+- **iOS**: Thread safety with main queue dispatch for all event emitter access.
+
+### Added
+- **iOS**: DEBUG-only `simulateDeferredLink` and `simulateFailResolving` methods for testing.
+- **iOS**: URL schemes (`tapp://`, `comtappsosdk://`) in example app.
+
+### Changed
+- Removed verbose debug logs from production code (Android/JS).
+
 ## [0.1.1] - 2026-01-27
 
 ### Fixed
