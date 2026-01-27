@@ -1,8 +1,8 @@
 import { NativeEventEmitter, NativeModules } from 'react-native';
 import type { TappLinkDataResponse } from './Types';
 
-const { EventEmitter } = NativeModules;
-const eventEmitter = new NativeEventEmitter(EventEmitter);
+const { TappEventEmitter } = NativeModules;
+const eventEmitter = new NativeEventEmitter(TappEventEmitter);
 
 export function addDeferredLinkListener(
   listener: (response: TappLinkDataResponse) => void
