@@ -1,15 +1,24 @@
 import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
 import type { TappLinkDataResponse } from './Types';
 
-const { TappEventEmitter } = NativeModules;
+const { TappEventEmitter, ComTappSoSdk } = NativeModules;
 import ComTappSoSdkTurbo from './NativeComTappSoSdk';
 
-const eventEmitterModule =
-  Platform.OS === 'ios'
-    ? TappEventEmitter
-    : Platform.OS === 'android'
-      ? ComTappSoSdkTurbo
-      : undefined;
+let eventEmitterModule: any;
+
+if (Platform.OS === 'ios') {
+  eventEmitterModule = TappEventEmitter;
+} else if (Platform.OS === 'android') {
+  // Policy: Prefer NativeModules.ComTappSoSdk because it is consistently wired
+  if (ComTappSoSdk && typeof ComTappSoSdk.addListener === 'function') {
+    eventEmitterModule = ComTappSoSdk;
+  } else if (
+    ComTappSoSdkTurbo &&
+    typeof ComTappSoSdkTurbo.addListener === 'function'
+  ) {
+    eventEmitterModule = ComTappSoSdkTurbo;
+  }
+}
 
 if (!eventEmitterModule) {
   console.warn(

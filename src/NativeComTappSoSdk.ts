@@ -42,6 +42,11 @@ export interface Spec extends TurboModule {
 
   simulateTestEvent(): void;
 
+  // DEBUG-only: iOS simulation methods for testing event delivery
+  // Using UnsafeObject to match NSDictionary* in Obj-C TurboModule
+  simulateDeferredLink(payload: UnsafeObject): void;
+  simulateFailResolving(url: string, errorMessage: string): void;
+
   addListener(eventName: string): void;
   removeListeners(count: number): void;
 }
