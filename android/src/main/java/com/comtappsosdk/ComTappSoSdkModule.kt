@@ -45,7 +45,7 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
   private var isFlushRetryScheduled = false
 
   init {
-    // Module initialized
+    Logger.logInfo("[$NAME] IS_NEW_ARCHITECTURE_ENABLED: ${BuildConfig.IS_NEW_ARCHITECTURE_ENABLED}")
   }
   override fun getName(): String = NAME
 
