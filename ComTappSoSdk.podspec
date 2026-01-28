@@ -47,4 +47,5 @@ Pod::Spec.new do |s|
     end
   end
   s.dependency "Tapp"
+  s.dependency "Tapp-Networking"
 end

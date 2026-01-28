@@ -1,6 +1,6 @@
 PODS:
   - boost (1.84.0)
-  - ComTappSoSdk (0.1.1):
+  - ComTappSoSdk (0.1.2):
     - boost
     - DoubleConversion
     - fast_float
@@ -28,6 +28,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - SocketRocket
     - Tapp
+    - Tapp-Networking
     - Yoga
   - DoubleConversion (1.1.6)
   - fast_float (8.0.0)
@@ -2609,7 +2610,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   boost: 7e761d76ca2ce687f7cc98e698152abd03a18f90
-  ComTappSoSdk: a3e7ddd4016f8e1ba44031632e8cb6eb04c20ad4
+  ComTappSoSdk: f784838ce34c8c17462f1f0a7d68378185612ac8
   DoubleConversion: cb417026b2400c8f53ae97020b2be961b59470cb
   fast_float: b32c788ed9c6a8c584d114d0047beda9664e7cc6
   FBLazyVector: b8f1312d48447cca7b4abc21ed155db14742bd03
