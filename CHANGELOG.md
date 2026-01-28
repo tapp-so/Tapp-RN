@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-01-28
+
+### Fixed
+- **Android**: Fixed consumer app build failures with New Architecture enabled by setting `includesGeneratedCode: false`. Consumer apps now generate codegen outputs during their build instead of expecting pre-shipped artifacts.
+  - Root cause: `android/build` was excluded from npm package, but `includesGeneratedCode: true` told consumers to expect pre-generated C++ code.
+
 ## [0.1.3] - 2026-01-28
 
 ### Fixed
