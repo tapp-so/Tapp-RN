@@ -45,9 +45,16 @@ static inline facebook::react::EventEmitterCallback CTConvertBlockToStdFunction(
 #endif // !RCT_NEW_ARCH_ENABLED
 
 //
-// For new architecture builds, import the generated Codegen header:
+// For new architecture builds, import the generated Codegen header.
+// Use __has_include to support multiple RN/Pods layouts.
 #if defined(RCT_NEW_ARCH_ENABLED)
-#import "generated/ComTappSoSdkSpec/ComTappSoSdkSpec.h"
+  #if __has_include(<ComTappSoSdkSpec/ComTappSoSdkSpec.h>)
+    #import <ComTappSoSdkSpec/ComTappSoSdkSpec.h>
+  #elif __has_include("ComTappSoSdkSpec.h")
+    #import "ComTappSoSdkSpec.h"
+  #else
+    #error "ComTappSoSdkSpec.h not found. Ensure codegen ran during pod install."
+  #endif
 #endif
 
 //

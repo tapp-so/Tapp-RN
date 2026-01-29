@@ -5,11 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.4] - 2026-01-28
+## [0.1.5] - 2026-01-29
 
 ### Fixed
-- **Android**: Fixed consumer app build failures with New Architecture enabled by setting `includesGeneratedCode: false`. Consumer apps now generate codegen outputs during their build instead of expecting pre-shipped artifacts.
-  - Root cause: `android/build` was excluded from npm package, but `includesGeneratedCode: true` told consumers to expect pre-generated C++ code.
+- **Android**: Fixed consumer app build failures with New Architecture by setting `includesGeneratedCode: false`.
+- **iOS**: Fixed consumer app build failures with New Architecture:
+  - Changed codegen header import from workspace-relative path to canonical `<ComTappSoSdkSpec/ComTappSoSdkSpec.h>` format.
+  - Added `__has_include` guards for robust header resolution across different RN/Pods layouts.
+  - Added `!ios/generated` exclusion to prevent shipping bob-generated codegen files.
 
 ## [0.1.3] - 2026-01-28
 
