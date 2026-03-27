@@ -1,6 +1,6 @@
 # Migration Guide
 
-This document lists client-side actions needed when upgrading `com-tapp-sdk` to the next release after `0.1.6`.
+This document lists client-side actions needed when upgrading `com-tapp-so-sdk` to `1.1.0` (or newer) from `0.1.6` and earlier.
 
 ## Action Required
 
@@ -66,4 +66,5 @@ pod install
 
 - Example app changes in this repository are not published to npm and do not affect client apps.
 - Debug simulation helpers (`simulateDeferredLink`, `simulateFailResolving`) are for development/testing only.
+- `simulateTestEvent` is intentionally disabled; use the deferred/failure simulation helpers above when testing.
 - Podspec source-file handling for New Architecture vs Legacy is internal to the SDK package.

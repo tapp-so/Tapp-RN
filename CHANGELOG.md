@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-03-27
+
+### Fixed
+- **Android**: Hardened deferred/failure deep-link event listener lifecycle for add/remove, buffering, host resume, and detach cleanup reliability.
+- **iOS**: Excluded generated iOS sources from podspec source discovery to avoid New Architecture consumer integration issues.
+
+### Changed
+- **API**: `fetchLinkData` and `fetchOriginLinkData` now normalize runtime/native failures into resolved payloads with `error: true`; invalid `fetchLinkData` URL input (`INVALID_URL`) still rejects.
+- **API**: `simulateTestEvent` remains available for backward compatibility but is intentionally disabled; use `simulateDeferredLink` and `simulateFailResolving` for testing.
+
+### Added
+- **Tests**: Added regression coverage for Android event delivery/queue reliability and API guard coverage for disabled simulation behavior.
+- **Docs**: Updated README structure and added migration guidance for the attribution/fetch contract behavior.
+
 ## [0.1.6] - 2026-01-29
 
 ### Fixed
