@@ -2,7 +2,6 @@ export type InitConfig = {
   authToken: string;
   env: EnvironmentType;
   tappToken: string;
-  //affiliate: AffiliateType;
 };
 
 export type EnvironmentType = 'PRODUCTION' | 'SANDBOX';
