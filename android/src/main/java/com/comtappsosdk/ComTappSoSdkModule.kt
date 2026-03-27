@@ -376,12 +376,22 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
           }
         } else {
           withContext(Dispatchers.Main) {
-            promise?.reject("NO_RESPONSE", "No link data response")
+            promise?.resolve(
+              createLinkDataErrorMap(
+                message = "No link data response",
+                deepLink = deepLink
+              )
+            )
           }
         }
       } catch (e: Exception) {
         withContext(Dispatchers.Main) {
-          promise?.reject("FETCH_LINK_DATA_ERROR", e.message ?: "An unexpected error occurred")
+          promise?.resolve(
+            createLinkDataErrorMap(
+              message = e.message ?: "An unexpected error occurred",
+              deepLink = deepLink
+            )
+          )
         }
       }
     }
@@ -417,12 +427,14 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
           }
         } else {
           withContext(Dispatchers.Main) {
-            promise?.reject("NO_DATA", "No link data returned")
+            promise?.resolve(createLinkDataErrorMap(message = "No link data returned"))
           }
         }
       } catch (e: Exception) {
         withContext(Dispatchers.Main) {
-          promise?.reject("FETCH_ORIGINAL_LINK_DATA_ERROR", e.message ?: "An unexpected error occurred", e)
+          promise?.resolve(
+            createLinkDataErrorMap(message = e.message ?: "An unexpected error occurred")
+          )
         }
       }
     }
@@ -444,7 +456,6 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
 
 
   // --- helper methods for emitting deferred link events ---
-  //TODO::ADD LINK DATA ON RETURN
   private fun sendDeferredLinkEvent(response: RequestModels.TappLinkDataResponse) {
     val map: WritableMap = Arguments.createMap().apply {
       putBoolean("error", response.error)
@@ -483,6 +494,21 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
       dataMap.putString(key, value)
     }
     map.putMap("data", dataMap)
+    return map
+  }
+
+  private fun createLinkDataErrorMap(message: String, deepLink: String? = null): WritableMap {
+    val map = Arguments.createMap()
+    map.putBoolean("error", true)
+    map.putString("message", message)
+    map.putString("tappUrl", null)
+    map.putString("attrTappUrl", null)
+    map.putString("influencer", null)
+    map.putBoolean("isFirstSession", false)
+    if (deepLink != null) {
+      map.putString("deepLink", deepLink)
+    }
+    map.putMap("data", Arguments.createMap())
     return map
   }
 }

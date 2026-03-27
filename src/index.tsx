@@ -12,6 +12,32 @@ const unsupportedPlatformMessage = (methodName: string) => {
   console.log(`[${Platform.OS}] Method "${methodName}" is not supported.`);
 };
 
+const getErrorCode = (error: unknown): string | undefined => {
+  if (error && typeof error === 'object' && 'code' in error) {
+    const code = (error as { code?: unknown }).code;
+    if (typeof code === 'string') {
+      return code;
+    }
+  }
+  return undefined;
+};
+
+const getErrorMessage = (
+  error: unknown,
+  fallback: string = 'An unexpected error occurred'
+): string => {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === 'string' && message.length > 0) {
+      return message;
+    }
+  }
+  return fallback;
+};
+
 export function start(config: InitConfig): void {
   if (Platform.OS === 'web') {
     unsupportedPlatformMessage('start');
@@ -60,7 +86,23 @@ export function fetchLinkData(deepLink: string): Promise<TappLinkDataResponse> {
   if (Platform.OS === 'web') {
     unsupportedPlatformMessage('fetchLinkData');
   }
-  return ComTappSoSdk.fetchLinkData(deepLink);
+  return ComTappSoSdk.fetchLinkData(deepLink).catch((error: unknown) => {
+    // Keep programmer-input errors explicit while normalizing runtime/sdk failures.
+    if (getErrorCode(error) === 'INVALID_URL') {
+      return Promise.reject(error);
+    }
+
+    return {
+      error: true,
+      message: getErrorMessage(error),
+      tappUrl: undefined,
+      attrTappUrl: undefined,
+      influencer: undefined,
+      data: {},
+      isFirstSession: false,
+      deepLink,
+    };
+  });
 }
 
 export function shouldProcess(deepLink: string): Promise<boolean> {
@@ -74,7 +116,17 @@ export function fetchOriginLinkData(): Promise<TappLinkDataResponse> {
   if (Platform.OS === 'web') {
     unsupportedPlatformMessage('fetchOriginLinkData');
   }
-  return ComTappSoSdk.fetchOriginLinkData();
+  return ComTappSoSdk.fetchOriginLinkData().catch((error: unknown) => {
+    return {
+      error: true,
+      message: getErrorMessage(error),
+      tappUrl: undefined,
+      attrTappUrl: undefined,
+      influencer: undefined,
+      data: {},
+      isFirstSession: false,
+    };
+  });
 }
 
 export function simulateTestEvent(): void {
