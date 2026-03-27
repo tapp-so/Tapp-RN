@@ -17,10 +17,12 @@ Pod::Spec.new do |s|
   s.platforms    = { :ios => min_ios_version_supported }
   s.source       = { :git => "https://www.tapp.so/.git", :tag => "#{s.version}" }
 
-  # Conditionally include source files.
-  # In legacy mode (RCT_NEW_ARCH_ENABLED != '1') exclude files in the generated folder.
+  # Keep architecture behavior explicit:
+  # - New Arch: generated specs are compiled by ReactCodegen, so exclude local generated files.
+  # - Legacy: generated files are not used.
   if ENV['RCT_NEW_ARCH_ENABLED'] == '1'
     s.source_files = "ios/**/*.{h,m,mm,cpp}"
+    s.exclude_files = "ios/generated/**/*"
   else
     s.source_files = Dir.glob("ios/**/*.{h,m,mm,cpp}").reject { |path| path.include?("generated") }
   end
@@ -46,6 +48,8 @@ Pod::Spec.new do |s|
       s.dependency "ReactCommon/turbomodule/core"
     end
   end
+  # TODO: pin Tapp version when it is updated
   s.dependency "Tapp"
+  # s.dependency "Tapp", "1.1.13"
   s.dependency "Tapp-Networking"
 end

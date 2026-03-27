@@ -8,8 +8,8 @@ import {
   shouldProcess,
   fetchLinkData,
   fetchOriginLinkData,
-} from 'com-tapp-so-sdk';
-import { useEffect, useState } from 'react';
+} from '../../src';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Text,
   StyleSheet,
@@ -82,11 +82,216 @@ const CustomButton = ({
   );
 };
 
+type ListenerSubscription = { remove: () => void };
+type HarnessEvent = {
+  id: number;
+  at: string;
+  type: string;
+  message: string;
+};
+
 export default function App() {
   const [influencer, setInfluencer] = useState('');
   const [testUrl, setTestUrl] = useState(
     'https://nta.staging.tapp.so?t=mH1PtgOS'
   );
+  const [listenersAttached, setListenersAttached] = useState(false);
+  const [deferredEvents, setDeferredEvents] = useState(0);
+  const [failEvents, setFailEvents] = useState(0);
+  const [testEvents, setTestEvents] = useState(0);
+  const [lastDeferredPayload, setLastDeferredPayload] = useState('None yet');
+  const [harnessEvents, setHarnessEvents] = useState<HarnessEvent[]>([]);
+  const supportsDeferredSimulation =
+    Platform.OS === 'ios' || Platform.OS === 'android';
+  const subscriptionsRef = useRef<{
+    deferred?: ListenerSubscription;
+    fail?: ListenerSubscription;
+    test?: ListenerSubscription;
+  }>({});
+  const scenarioTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const eventIdRef = useRef(0);
+
+  const appendHarnessEvent = useCallback((type: string, message: string) => {
+    const id = ++eventIdRef.current;
+    const at = new Date().toLocaleTimeString();
+    setHarnessEvents((previous) =>
+      [{ id, at, type, message }, ...previous].slice(0, 20)
+    );
+  }, []);
+
+  const detachListeners = useCallback(() => {
+    subscriptionsRef.current.deferred?.remove();
+    subscriptionsRef.current.fail?.remove();
+    subscriptionsRef.current.test?.remove();
+    subscriptionsRef.current = {};
+    setListenersAttached(false);
+  }, []);
+
+  const attachListeners = useCallback(() => {
+    if (subscriptionsRef.current.deferred) {
+      appendHarnessEvent(
+        'system',
+        'Attach skipped: listeners already attached'
+      );
+      return;
+    }
+
+    const deferredSubscription = addDeferredLinkListener((linkData) => {
+      setDeferredEvents((value) => value + 1);
+      const payload = JSON.stringify(linkData, null, 2);
+      setLastDeferredPayload(payload);
+      appendHarnessEvent('deferred', payload);
+    });
+
+    const failSubscription = addDidFailResolvingURLListener((data) => {
+      setFailEvents((value) => value + 1);
+      appendHarnessEvent('fail', `${data.url} | ${data.error}`);
+    });
+
+    const testSubscription = addTestListener((data) => {
+      setTestEvents((value) => value + 1);
+      appendHarnessEvent('test', data.test);
+    });
+
+    subscriptionsRef.current = {
+      deferred: deferredSubscription as ListenerSubscription,
+      fail: failSubscription as ListenerSubscription,
+      test: testSubscription as ListenerSubscription,
+    };
+    setListenersAttached(true);
+    appendHarnessEvent('system', 'Listeners attached');
+  }, [appendHarnessEvent]);
+
+  const clearHarness = useCallback(() => {
+    setDeferredEvents(0);
+    setFailEvents(0);
+    setTestEvents(0);
+    setLastDeferredPayload('None yet');
+    setHarnessEvents([]);
+    appendHarnessEvent('system', 'Harness counters reset');
+  }, [appendHarnessEvent]);
+
+  const runBufferedDeferredScenario = () => {
+    if (!supportsDeferredSimulation) {
+      Alert.alert(
+        'Unavailable',
+        'Buffered deferred simulation is only available on iOS/Android.'
+      );
+      return;
+    }
+
+    if (scenarioTimeoutRef.current) {
+      clearTimeout(scenarioTimeoutRef.current);
+      scenarioTimeoutRef.current = null;
+    }
+
+    detachListeners();
+    appendHarnessEvent(
+      'scenario',
+      'Buffered deferred test started: listeners detached'
+    );
+
+    simulateDeferredLink({
+      tappUrl: 'tapp://buffered-scenario',
+      attrTappUrl: 'tapp://buffered-scenario/attr',
+      influencer: 'buffered_scenario',
+      isFirstSession: true,
+      data: {
+        scenario: 'buffered_deferred',
+        createdAt: new Date().toISOString(),
+      },
+    });
+    appendHarnessEvent(
+      'scenario',
+      'Deferred event emitted while listeners detached'
+    );
+
+    scenarioTimeoutRef.current = setTimeout(() => {
+      attachListeners();
+      appendHarnessEvent(
+        'scenario',
+        'Listeners reattached after 1.5s (check if buffered event was delivered)'
+      );
+      scenarioTimeoutRef.current = null;
+    }, 1500);
+  };
+
+  const runBufferedFailScenario = () => {
+    if (!supportsDeferredSimulation) {
+      Alert.alert(
+        'Unavailable',
+        'Buffered fail simulation is only available on iOS/Android.'
+      );
+      return;
+    }
+
+    if (scenarioTimeoutRef.current) {
+      clearTimeout(scenarioTimeoutRef.current);
+      scenarioTimeoutRef.current = null;
+    }
+
+    detachListeners();
+    appendHarnessEvent(
+      'scenario',
+      'Buffered fail test started: listeners detached'
+    );
+
+    simulateFailResolving(
+      'tapp://buffered-fail',
+      'Buffered fail scenario before reattach'
+    );
+    appendHarnessEvent(
+      'scenario',
+      'Fail event emitted while listeners detached'
+    );
+
+    scenarioTimeoutRef.current = setTimeout(() => {
+      attachListeners();
+      appendHarnessEvent(
+        'scenario',
+        'Listeners reattached after 1.5s (check if buffered fail was delivered)'
+      );
+      scenarioTimeoutRef.current = null;
+    }, 1500);
+  };
+
+  const handleSimulateDeferred = () => {
+    if (!supportsDeferredSimulation) {
+      Alert.alert(
+        'Unavailable',
+        'simulateDeferredLink is only available on iOS/Android.'
+      );
+      return;
+    }
+    simulateDeferredLink({
+      tappUrl: 'tapp://manual-simulated',
+      attrTappUrl: 'tapp://manual-simulated/attr',
+      influencer: 'manual_test',
+      isFirstSession: true,
+      data: {
+        scenario: 'manual_deferred',
+        createdAt: new Date().toISOString(),
+      },
+    });
+    appendHarnessEvent('scenario', 'Manual deferred simulation triggered');
+  };
+
+  const handleSimulateFail = () => {
+    if (!supportsDeferredSimulation) {
+      Alert.alert(
+        'Unavailable',
+        'simulateFailResolving is only available on iOS/Android.'
+      );
+      return;
+    }
+    simulateFailResolving('tapp://manual-fail', 'Manual fail simulation');
+    appendHarnessEvent('scenario', 'Manual fail simulation triggered');
+  };
+
+  const handleSimulateNativeTestEvent = () => {
+    simulateTestEvent();
+    appendHarnessEvent('scenario', 'simulateTestEvent called');
+  };
 
   useEffect(() => {
     start({
@@ -94,39 +299,17 @@ export default function App() {
       env: 'SANDBOX',
       tappToken: 'A6zwAAy6EW',
     });
+    appendHarnessEvent('system', 'SDK started');
 
-    const subscription = addDeferredLinkListener((linkData) => {
-      console.log('Deferred link data received:', linkData);
-      // Handle the link data, e.g. navigate based on linkData.tappUrl
-      Alert.alert('Deferred link data received:', JSON.stringify(linkData));
-    });
-
-    const testSubscription = addTestListener((data) => {
-      Alert.alert('Test listener received:', data.test);
-      console.log('Test event received:', data);
-    });
-
-    const didFailResolvingURLSubscription = addDidFailResolvingURLListener(
-      (data) => {
-        Alert.alert('Fail Resolving URL:', data.error);
-      }
-    );
+    attachListeners();
 
     return () => {
-      subscription.remove();
-      didFailResolvingURLSubscription.remove();
-      testSubscription.remove();
+      if (scenarioTimeoutRef.current) {
+        clearTimeout(scenarioTimeoutRef.current);
+      }
+      detachListeners();
     };
-  }, []);
-
-  useEffect(() => {
-    // Set a timeout to call simulateTestEvent after 5 seconds
-    const timer = setTimeout(() => {
-      simulateTestEvent();
-      console.log('simulateTestEvent() has been called');
-    }, 10000);
-    return () => clearTimeout(timer);
-  }, []);
+  }, [appendHarnessEvent, attachListeners, detachListeners]);
 
   const handleGenerateUrl = async () => {
     if (!influencer.trim()) {
@@ -281,52 +464,101 @@ export default function App() {
             />
           </Section>
 
-          <Section title="Debug Tools">
+          <Section title="Listener Verification Harness">
             <Text style={styles.description}>
-              Simulate an incoming test event from the native side.
+              Use this section to verify deferred/fail/test listener delivery,
+              buffering, and attach timing without changing SDK code.
             </Text>
+            <View style={styles.statusRow}>
+              <Text style={styles.label}>Listener status</Text>
+              <View
+                style={[
+                  styles.statusChip,
+                  listenersAttached
+                    ? styles.statusChipOn
+                    : styles.statusChipOff,
+                ]}
+              >
+                <Text style={styles.statusChipText}>
+                  {listenersAttached ? 'ATTACHED' : 'DETACHED'}
+                </Text>
+              </View>
+            </View>
+
+            <Text style={styles.metricsText}>
+              Deferred: {deferredEvents} | Fail: {failEvents} | Test:{' '}
+              {testEvents}
+            </Text>
+            <View style={styles.spacer} />
+
             <CustomButton
-              title="Simulate Native Event"
-              onPress={() => simulateTestEvent()}
+              title="Attach Listeners"
+              onPress={attachListeners}
+              variant="primary"
+            />
+            <View style={styles.spacer} />
+            <CustomButton
+              title="Detach Listeners"
+              onPress={() => {
+                detachListeners();
+                appendHarnessEvent('system', 'Listeners detached by user');
+              }}
               variant="outline"
             />
             <View style={styles.spacer} />
-            <Text style={styles.description}>
-              iOS only: Simulate deferred link event.
-            </Text>
             <CustomButton
-              title="Simulate Deferred Link (iOS)"
-              onPress={() => {
-                simulateDeferredLink({
-                  tappUrl: 'tapp://simulated-test',
-                  influencer: 'test_influencer',
-                  isFirstSession: true,
-                });
-                Alert.alert(
-                  'Simulated',
-                  'Deferred link event sent (check listener)'
-                );
-              }}
+              title="Reset Harness Counters"
+              onPress={clearHarness}
+              variant="outline"
+            />
+            <View style={styles.spacer} />
+            <CustomButton
+              title="Simulate Test Event"
+              onPress={handleSimulateNativeTestEvent}
               variant="secondary"
             />
             <View style={styles.spacer} />
-            <Text style={styles.description}>
-              iOS only: Simulate fail resolving URL event.
-            </Text>
             <CustomButton
-              title="Simulate Fail Resolving (iOS)"
-              onPress={() => {
-                simulateFailResolving(
-                  'tapp://invalid-link',
-                  'Simulated error for testing'
-                );
-                Alert.alert(
-                  'Simulated',
-                  'Fail resolving event sent (check listener)'
-                );
-              }}
+              title="Simulate Deferred (iOS/Android)"
+              onPress={handleSimulateDeferred}
+              variant="secondary"
+            />
+            <View style={styles.spacer} />
+            <CustomButton
+              title="Simulate Fail Resolving (iOS/Android)"
+              onPress={handleSimulateFail}
               variant="danger"
             />
+            <View style={styles.spacer} />
+            <CustomButton
+              title="Run Buffered Deferred Test (iOS/Android)"
+              onPress={runBufferedDeferredScenario}
+              variant="primary"
+            />
+            <View style={styles.spacer} />
+            <CustomButton
+              title="Run Buffered Fail Test (iOS/Android)"
+              onPress={runBufferedFailScenario}
+              variant="primary"
+            />
+
+            <View style={styles.payloadBox}>
+              <Text style={styles.payloadTitle}>Last Deferred Payload</Text>
+              <Text style={styles.payloadText}>{lastDeferredPayload}</Text>
+            </View>
+
+            <View style={styles.logBox}>
+              <Text style={styles.payloadTitle}>Recent Harness Events</Text>
+              {harnessEvents.length === 0 ? (
+                <Text style={styles.payloadText}>No events captured yet.</Text>
+              ) : (
+                harnessEvents.map((entry) => (
+                  <Text key={entry.id} style={styles.logLine}>
+                    [{entry.at}] {entry.type}: {entry.message}
+                  </Text>
+                ))
+              )}
+            </View>
           </Section>
 
           <View style={styles.footer}>
@@ -422,6 +654,76 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     marginBottom: 16,
     lineHeight: 20,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  statusChip: {
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  statusChipOn: {
+    backgroundColor: '#D1FAE5',
+  },
+  statusChipOff: {
+    backgroundColor: '#FEE2E2',
+  },
+  statusChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#111827',
+    letterSpacing: 0.4,
+  },
+  metricsText: {
+    fontSize: 13,
+    color: '#374151',
+    marginBottom: 8,
+    fontWeight: '600',
+  },
+  payloadBox: {
+    marginTop: 16,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 12,
+  },
+  payloadTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginBottom: 6,
+  },
+  payloadText: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#475569',
+    fontFamily: Platform.select({
+      ios: 'Menlo',
+      android: 'monospace',
+      default: 'monospace',
+    }),
+  },
+  logBox: {
+    marginTop: 12,
+    backgroundColor: '#0F172A',
+    borderRadius: 10,
+    padding: 12,
+  },
+  logLine: {
+    fontSize: 11,
+    lineHeight: 16,
+    color: '#E2E8F0',
+    fontFamily: Platform.select({
+      ios: 'Menlo',
+      android: 'monospace',
+      default: 'monospace',
+    }),
+    marginBottom: 4,
   },
   footer: {
     alignItems: 'center',

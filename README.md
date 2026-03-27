@@ -1,263 +1,384 @@
-# Tapp React Native SDK
+# com-tapp-so-sdk
 
-The official React Native SDK for [Tapp](https://www.tapp.so/) — the growth and attribution platform for modern apps.
+`com-tapp-so-sdk` provides the official React Native integration for Tapp, giving iOS and Android apps a single JS/TS API for SDK initialization, deep-link attribution, tracked URL generation, and event reporting.
 
-![npm version](https://img.shields.io/npm/v/com-tapp-so-sdk)
-![license](https://img.shields.io/npm/l/com-tapp-so-sdk)
-![platform](https://img.shields.io/badge/platform-ios%20%7C%20android-lightgrey)
+Use this package to decide whether incoming links should be processed by Tapp, retrieve resolved link payloads, and subscribe to deferred-link callbacks from the native SDKs.
 
-## Overview
+## Prerequisites
 
-The Tapp React Native SDK allows you to integrate Tapp's powerful attribution and event tracking into your iOS and Android applications. With this SDK, you can:
-
-- **Track Events**: Monitor user actions like purchases, registrations, and custom interactions.
-- **Deep Linking**: Handle deferred deep links to attribute installs and route users to specific content.
-- **Affiliate Integration**: Generate dynamic tracking URLs for influencers and partners.
-- **Cross-Platform Support**: Seamlessly unified API for both iOS and Android.
-
-## Features
-
-- 🚀 **Easy Initialization**: Single configuration step for both platforms.
-- 📊 **Event Tracking**: 40+ predefined event types plus support for custom events.
-- 🔗 **Deep Linking**: Robust support for direct and deferred deep linking.
-- 🌐 **Affiliate URL Generation**: Create tracking links programmatically.
-- ⚡ **TurboModules Support**: Ready for React Native's New Architecture.
-
-## Requirements
-
-- **React Native**: >= 0.70.0
-- **iOS**: 13.0+
-- **Android**: 5.0+ (API Level 21+)
-- **TypeScript**: 5.0+ (recommended)
+- React Native `>=0.70.0`
+- Tapp credentials for your app:
+  - `authToken`
+  - `tappToken`
+- Android app with `minSdk 24` and `compileSdk 34+`
+- iOS app with deployment target `13.0+`
 
 ## Installation
 
-1. Install the package using `yarn` or `npm`:
+### 1) Add dependency
 
-```sh
+```bash
 yarn add com-tapp-so-sdk
 # or
 npm install com-tapp-so-sdk
 ```
 
-2. **iOS Only**: Install CocoaPods dependencies.
+### 2) Android setup (required)
 
-```sh
-cd ios && pod install
+This SDK depends on Tapp Android artifacts published through JitPack.
+
+Add JitPack to your Android repositories:
+
+```gradle
+// android/settings.gradle (or project-level repositories)
+dependencyResolutionManagement {
+  repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+  repositories {
+    google()
+    mavenCentral()
+    maven { url 'https://jitpack.io' }
+  }
+}
 ```
 
-3. **Android**: No extra steps required (auto-linked).
+Ensure your Android app build config is compatible:
 
-## Configuration
+```gradle
+// android/app/build.gradle
+android {
+  compileSdkVersion 34
 
-To start using the SDK, you need to initialize it with your unique **App Token** and **Auth Token** from the [Tapp Dashboard](https://dashboard.tapp.so).
+  defaultConfig {
+    minSdkVersion 24
+  }
 
-It is recommended to initialize the SDK early in your app's lifecycle, such as in your root App component `useEffect`.
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_1_8
+    targetCompatibility JavaVersion.VERSION_1_8
+  }
+
+  kotlinOptions {
+    jvmTarget = '1.8'
+  }
+}
+```
+
+### 3) iOS setup
+
+Set iOS deployment target to `13.0+`:
+
+```ruby
+# ios/Podfile
+platform :ios, '13.0'
+```
+
+Install and refresh pods:
+
+```bash
+cd ios
+pod repo update
+pod install
+```
+
+## Deep Link Setup
+
+To enable incoming link handling, complete both setup tracks:
+
+1. Configure your app in the Tapp dashboard.
+2. Enable Universal Links / App Links in your native project.
+
+**Note:** After your application is configured in the Tapp dashboard, Tapp manages the association files required for verification: `apple-app-site-association` (iOS) and `assetlinks.json` (Android). You do not host these files yourself.
+
+### 1. Configure your application in the Tapp dashboard
+
+General fields:
+
+- Application Name
+- Android App Identifier
+- iOS Bundle Identifier
+- Apple App Store ID
+
+When Android deep linking is enabled:
+
+- Enable Android Deep Linking
+- SHA-256 Certificate Fingerprint
+- Android App Scheme
+
+When iOS universal linking is enabled:
+
+- Enable iOS Universal Linking
+- App ID Prefix
+- iOS App Scheme
+
+These values must match your real app configuration:
+
+- **Android App Identifier** -> Android application ID (for example `com.example.app`)
+- **SHA-256 Certificate Fingerprint** -> signing certificate fingerprint used for the distributed build
+- **Android App Scheme** -> custom scheme configured in your Android manifest (if used)
+- **iOS Bundle Identifier** -> bundle identifier configured in Xcode
+- **Apple App Store ID** -> published App Store app ID, when applicable
+- **App ID Prefix** -> Apple Team ID / App ID prefix used with Associated Domains
+- **iOS App Scheme** -> URL Types scheme configured in Xcode (if used)
+
+### 2. Enable iOS Universal Links
+
+In Xcode, open your app target and enable **Associated Domains**.
+
+Add your Tapp-managed link domain:
+
+```text
+applinks:your-tapp-link-domain.com
+```
+
+Ensure your iOS Bundle Identifier and App ID Prefix match dashboard values.
+
+If custom URL schemes are part of your flow, ensure iOS App Scheme matches URL Types.
+
+For reliable Universal Link validation, test on a physical device.
+
+After dashboard setup, Tapp serves the required `apple-app-site-association` file for your configured link domain.
+
+### 3. Enable Android App Links
+
+Add an intent filter to the receiving activity (usually the launcher activity) in `android/app/src/main/AndroidManifest.xml`:
+
+```xml
+<intent-filter android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+
+    <data
+        android:scheme="https"
+        android:host="your-tapp-link-domain.com" />
+</intent-filter>
+```
+
+If needed, restrict matching using attributes such as `android:pathPrefix`.
+
+Ensure these values align with dashboard configuration:
+
+- Android App Identifier matches your Android application ID
+- SHA-256 Certificate Fingerprint matches the certificate used to sign your app
+- Android App Scheme matches manifest URL-scheme configuration (if used)
+
+After dashboard setup, Tapp serves `assetlinks.json` for your configured link domain.
+
+### 4. Use the SDK link APIs
+
+Use `shouldProcess` before resolving incoming links, then fetch link data when applicable:
 
 ```tsx
-import React, { useEffect } from 'react';
+import { fetchLinkData, fetchOriginLinkData, shouldProcess } from 'com-tapp-so-sdk';
+
+async function handleIncomingLink(incomingUrl: string) {
+  if (await shouldProcess(incomingUrl)) {
+    const data = await fetchLinkData(incomingUrl);
+    console.log('Resolved link data:', data);
+  }
+
+  const originData = await fetchOriginLinkData();
+  console.log('Origin link data:', originData);
+}
+```
+
+### Integration Checklist
+
+- [ ] Add package dependency
+- [ ] Add JitPack to Android repositories
+- [ ] Confirm Android `minSdk 24` and `compileSdk 34+`
+- [ ] Confirm iOS deployment target `13.0+`
+- [ ] Configure dashboard application identifiers and link fields
+- [ ] Enable iOS Associated Domains and Android App Links
+- [ ] Initialize SDK once during app startup
+- [ ] Run smoke checks from **Verify Integration**
+
+## Minimal Integration
+
+Use this as a minimum working startup flow.
+
+```tsx
+import { useEffect } from 'react';
 import { start } from 'com-tapp-so-sdk';
 
-const App = () => {
+export default function App() {
   useEffect(() => {
     start({
       authToken: 'YOUR_AUTH_TOKEN',
+      env: 'SANDBOX',
       tappToken: 'YOUR_TAPP_TOKEN',
-      env: 'SANDBOX', // or 'PRODUCTION'
     });
   }, []);
 
-  return <YourAppContent />;
-};
+  return null;
+}
 ```
 
-> **Note**: Use `env: 'SANDBOX'` for development/testing and change to `'PRODUCTION'` for App Store/Play Store builds.
+## Verify Integration
 
-## Usage
-
-### 1. Tracking Events
-
-Track standard or custom events to measure user engagement and campaign performance.
-
-**Standard Event:**
+After `start(...)`, run a short smoke test:
 
 ```tsx
-import { handleTappEvent, EventAction } from 'com-tapp-so-sdk';
+import { fetchOriginLinkData, shouldProcess } from 'com-tapp-so-sdk';
 
-// Track a "Purchase" event
-await handleTappEvent({
-  eventAction: EventAction.TAPP_PURCHASE,
-  metadata: {
-    price: 29.99,
-    currency: 'USD',
-    product_id: 'prod_123',
-    success: true,
-  },
-});
+async function verifyTappSdk() {
+  const shouldHandle = await shouldProcess('https://example.com');
+  const origin = await fetchOriginLinkData();
+
+  console.log('shouldProcess(example):', shouldHandle);
+  console.log('origin link data:', origin);
+}
 ```
 
-**Custom Event:**
+Expected results:
+
+- `shouldProcess(...)` returns `true` or `false` without throwing
+- `fetchOriginLinkData()` resolves without throwing
+
+## Recommended App Bootstrap Pattern
+
+Use this pattern for production-friendly startup: initialize once, attach listeners once, optionally process a cold-start link, and expose loading/ready/error state.
 
 ```tsx
-// Track a custom event with a specific name
-await handleTappEvent({
-  eventAction: EventAction.CUSTOM,
-  customValue: 'my_custom_action',
-  metadata: {
-    level_achieved: 5,
-    score: 1200,
-  },
-});
-```
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  addDeferredLinkListener,
+  addDidFailResolvingURLListener,
+  fetchLinkData,
+  shouldProcess,
+  start,
+} from 'com-tapp-so-sdk';
 
-### 2. Deep Linking & Attribution
+type BootstrapState = 'idle' | 'loading' | 'ready' | 'error';
 
-Retrieve attribution data when your app is opened via a Tapp link.
+export function useTappBootstrap(initialLink?: string) {
+  const [state, setState] = useState<BootstrapState>('idle');
+  const [lastError, setLastError] = useState<unknown>(null);
+  const startedRef = useRef(false);
 
-**Fetch Deferred Link Data (First Launch):**
-
-```tsx
-import { fetchOriginLinkData } from 'com-tapp-so-sdk';
-
-const checkAttribution = async () => {
-  const result = await fetchOriginLinkData();
-  
-  if (!result.error) {
-    console.log('Attribution Data:', result.data);
-    console.log('Campaign:', result.data?.campaign);
-    console.log('Is First Session:', result.isFirstSession);
-  } else {
-    // Note: This is NOT a fatal error, just means no attribution data was found or config is empty
-    console.log('Attribution Info:', result.message);
-  }
-};
-```
-
-**Handling Deep Links (Runtime):**
-
-```tsx
-import { Linking } from 'react-native';
-import { fetchLinkData, shouldProcess } from 'com-tapp-so-sdk';
-
-// In your deep link handler
-const handleUrl = async (url: string) => {
-  // shouldProcess is async to support both architectures safely
-  const canProcess = await shouldProcess(url);
-  
-  if (canProcess) {
-    const linkData = await fetchLinkData(url);
-    if (!linkData.error) {
-      console.log('Tapp Deep Link Data:', linkData);
-      console.log('Target Content:', linkData.tappUrl);
+  const initialize = useCallback(async () => {
+    if (startedRef.current) {
+      setState('ready');
+      return;
     }
-  } else {
-    // Handle standard deep link
-  }
-};
 
-// Listen for incoming links
-Linking.addEventListener('url', ({ url }) => handleUrl(url));
+    setState('loading');
+    try {
+      start({
+        authToken: 'YOUR_AUTH_TOKEN',
+        env: 'PRODUCTION',
+        tappToken: 'YOUR_TAPP_TOKEN',
+      });
+
+      const deferredSub = addDeferredLinkListener((event) => {
+        console.log('Deferred link:', event);
+      });
+
+      const failSub = addDidFailResolvingURLListener((event) => {
+        console.log('Deferred-link resolve failed:', event);
+      });
+
+      if (initialLink && (await shouldProcess(initialLink))) {
+        const data = await fetchLinkData(initialLink);
+        console.log('Cold-start link data:', data);
+      }
+
+      startedRef.current = true;
+      setState('ready');
+
+      return () => {
+        deferredSub.remove();
+        failSub.remove();
+      };
+    } catch (err) {
+      setLastError(err);
+      setState('error');
+      throw err;
+    }
+  }, [initialLink]);
+
+  useEffect(() => {
+    let cleanup: (() => void) | void;
+    initialize().then((c) => {
+      cleanup = c;
+    });
+
+    return () => {
+      if (cleanup) cleanup();
+    };
+  }, [initialize]);
+
+  return useMemo(() => ({ state, lastError }), [state, lastError]);
+}
 ```
 
-### 3. Generate Affiliate URLs
+### Where to use this pattern
 
-Create shareable tracking links for your users (e.g., "Invite a Friend").
+Use this bootstrap hook in your app root (the first mounted screen/component after app startup), so Tapp initialization and listener attachment happen immediately.
 
 ```tsx
-import { url } from 'com-tapp-so-sdk';
+import { Text, View } from 'react-native';
+import { useTappBootstrap } from './useTappBootstrap';
 
-const generateInviteLink = async () => {
-  try {
-    const inviteLink = await url(
-      'user_123',           // Influencer/User ID
-      'summer_promo',       // Ad Group (optional)
-      'banner_v1',          // Creative (optional)
-      { source: 'app_share' } // Custom Data (optional)
-    );
-    console.log('Share this link:', inviteLink);
-  } catch (error) {
-    console.error('Failed to generate link:', error);
+export default function App() {
+  const { state, lastError } = useTappBootstrap();
+
+  if (state === 'loading' || state === 'idle') {
+    return <Text>Initializing...</Text>;
   }
-};
+
+  if (state === 'error') {
+    return <Text>{String(lastError)}</Text>;
+  }
+
+  return (
+    <View>
+      <Text>App Ready</Text>
+    </View>
+  );
+}
 ```
 
-## API Reference
+## Public API Summary
 
-### `start(config: InitConfig): void`
+- `start(config)` initializes the SDK
+- `url(influencer, adGroup?, creative?, data?)` generates a tracking URL
+- `handleTappEvent(event)` reports predefined or custom events
+- `shouldProcess(deepLink)` checks if a link should be handled by Tapp
+- `fetchLinkData(deepLink)` resolves attribution payload for an incoming link
+- `fetchOriginLinkData()` returns deferred/origin attribution payload
+- `addDeferredLinkListener(listener)` subscribes to deferred deep link events
+- `addDidFailResolvingURLListener(listener)` subscribes to resolve-failure events
 
-Initializes the SDK.
+## Debug Simulation Notes
 
-- `authToken`: Your API authentication token.
-- `tappToken`: Your unique App token.
-- `env`: `'PRODUCTION'` | `'SANDBOX'`.
-
-### `handleTappEvent(event: TappEventType): Promise<string>`
-
-Tracks a user event.
-
-- `eventAction`: One of `EventAction` enums (e.g., `TAPP_LOGIN`, `TAPP_PURCHASE`).
-- `customValue`: String identifier for `EventAction.CUSTOM`.
-- `metadata`: Object `{ [key: string]: string | number | boolean }`.
-
-### `fetchOriginLinkData(): Promise<TappLinkDataResponse>`
-
-Fetches attribution data for the current installation/session (deferred deep linking).
-
-**Response (`TappLinkDataResponse`):**
-- `error`: `boolean` — Indicates if the SDK encountered an issue (e.g. network error).
-- `message`: `string | null` — Error description or info message.
-- `tappUrl`: `string | null` — The deep link URL.
-- `attrTappUrl`: `string | null` — The attributed URL.
-- `influencer`: `string | null` — The influencer associated with the link.
-- `data`: `{ [key: string]: string }` — Custom link data (never null, empty object if none).
-- `isFirstSession`: `boolean` — `true` if this is the first app launch.
-
-### `fetchLinkData(deepLink: string): Promise<TappLinkDataResponse>`
-
-Resolves link data for a specific URL string (used for direct deep linking).
-
-**Returns**: Same response shape as `fetchOriginLinkData`.
-
-### `shouldProcess(deepLink: string): Promise<boolean>`
-
-Checks if the provided URL should be processed by the Tapp SDK.
-Returns `true` if it matches Tapp domains/schemes, `false` otherwise.
-
-### `url(influencer: string, adGroup?: string, creative?: string, data?: object): Promise<string>`
-
-Generates a tracking URL for the specified parameters.
-
-## SDK Guarantees
-
-- **No Throw on Attribution**: `fetchOriginLinkData` and `fetchLinkData` do **not** reject (throw) for standard SDK states (e.g., empty config, no attribution, network error). They resolve an object with `error: true` and a `message`. You should check `response.error` instead of using `try/catch`.
-- **Cross-Platform Consistency**: The response shapes for attribution data are identical on iOS and Android.
-- **Null Safety**: Optional string fields (`tappUrl`, `influencer`) are returned as `null` (not `undefined` or empty strings) when no value is present, allowing for strict type checking.
-
-## Architecture Notes
-
-### React Native New Architecture (Fabric/TurboModules)
-
-This SDK is fully compatible with React Native's New Architecture.
-- **Android**: Supports TurboModules via C++ bindings.
-- **iOS**: Fully implemented in Objective-C++ / Swift with TurboModule support enabled.
-
-No additional configuration is required; the SDK automatically detects the architecture enabled in your project.
+- `simulateTestEvent()` is intentionally disabled and kept only for backward compatibility.
+- `simulateDeferredLink(...)` and `simulateFailResolving(...)` are debug helpers and should never be used in production logic.
 
 ## Troubleshooting
 
-**iOS: Build Failures ("Swift compiler error" or "module not found")**
-- Ensure your iOS deployment target is 13.0 or higher.
-- Try cleaning pods: `cd ios && rm -rf Pods Podfile.lock && pod install`.
-- Ensure you open the `.xcworkspace` file, not the `.xcodeproj`.
+### iOS build fails
 
-**Android: "SDK not initialized"**
-- Ensure `start()` is called immediately upon app launch.
-- Check that your `tappToken` matches the package name defined in the Tapp Dashboard.
+- Confirm deployment target is `13.0+`
+- Reinstall pods:
 
-**Events not showing in Dashboard**
-- Check if `env` is set to `'SANDBOX'` while looking at live data (or vice versa).
-- Verify internet connectivity on the device/simulator.
+```bash
+cd ios
+rm -rf Pods Podfile.lock
+pod install
+```
+
+### Android cannot resolve Tapp dependencies
+
+- Confirm `maven { url 'https://jitpack.io' }` exists in app-level dependency repositories
+- Sync Gradle and rebuild
+
+### Events or attribution data do not appear
+
+- Ensure `start(...)` runs once during app startup
+- Verify dashboard credentials (`authToken`, `tappToken`, env)
+- Verify deep link domain and app identifiers are consistent between dashboard and app
 
 ## License
 
-MIT License. See [LICENSE](LICENSE) for details.
+See [LICENSE](./LICENSE) for full licensing and usage terms.
