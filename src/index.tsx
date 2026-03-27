@@ -130,14 +130,12 @@ export function fetchOriginLinkData(): Promise<TappLinkDataResponse> {
 }
 
 export function simulateTestEvent(): void {
-  if (Platform.OS === 'web' || Platform.OS === 'ios') {
-    unsupportedPlatformMessage('simulateTestEvent');
-  }
-  return ComTappSoSdk.simulateTestEvent();
+  // Kept for backward compatibility, but intentionally disabled.
+  unsupportedPlatformMessage('simulateTestEvent');
 }
 
-// DEBUG-only: Simulate a deferred link event for iOS testing
-// Only works in DEBUG builds on iOS
+// DEBUG-only: Simulate a deferred link event for iOS/Android testing
+// Only works in DEBUG builds on native platforms
 export function simulateDeferredLink(payload?: {
   tappUrl?: string;
   attrTappUrl?: string;
@@ -145,18 +143,18 @@ export function simulateDeferredLink(payload?: {
   data?: { [key: string]: string };
   isFirstSession?: boolean;
 }): void {
-  if (Platform.OS !== 'ios') {
-    console.log('[simulateDeferredLink] Only supported on iOS');
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') {
+    console.log('[simulateDeferredLink] Only supported on iOS/Android');
     return;
   }
   ComTappSoSdk.simulateDeferredLink(payload || {});
 }
 
-// DEBUG-only: Simulate a fail resolving URL event for iOS testing
-// Only works in DEBUG builds on iOS
+// DEBUG-only: Simulate a fail resolving URL event for iOS/Android testing
+// Only works in DEBUG builds on native platforms
 export function simulateFailResolving(url: string, error: string): void {
-  if (Platform.OS !== 'ios') {
-    console.log('[simulateFailResolving] Only supported on iOS');
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') {
+    console.log('[simulateFailResolving] Only supported on iOS/Android');
     return;
   }
   ComTappSoSdk.simulateFailResolving(url, error);

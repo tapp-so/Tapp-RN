@@ -1,5 +1,9 @@
 import type { TappLinkDataResponse } from '../Types';
-import { fetchLinkData, fetchOriginLinkData } from '../index';
+import {
+  fetchLinkData,
+  fetchOriginLinkData,
+  simulateTestEvent,
+} from '../index';
 
 jest.mock('react-native', () => {
   const mockComTappSoSdk = {
@@ -56,6 +60,7 @@ const getMockNativeModule = () =>
   require('../NativeComTappSoSdk').default as {
     fetchLinkData: jest.Mock;
     fetchOriginLinkData: jest.Mock;
+    simulateTestEvent: jest.Mock;
   };
 
 describe('attribution contract guard', () => {
@@ -125,5 +130,19 @@ describe('attribution contract guard', () => {
       data: {},
       isFirstSession: false,
     });
+  });
+
+  it('does not call native simulateTestEvent (disabled API)', () => {
+    const nativeModule = getMockNativeModule();
+    const consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+
+    simulateTestEvent();
+
+    expect(nativeModule.simulateTestEvent).not.toHaveBeenCalled();
+    expect(consoleSpy).toHaveBeenCalledWith(
+      '[android] Method "simulateTestEvent" is not supported.'
+    );
+
+    consoleSpy.mockRestore();
   });
 });
