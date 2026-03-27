@@ -11,6 +11,7 @@ import com.example.tapp.services.network.RequestModels
 import com.example.tapp.utils.Logger
 import com.example.tapp.utils.TappConfiguration
 import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -18,6 +19,7 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.ReadableType
 import com.facebook.react.bridge.WritableMap
+import com.facebook.react.common.LifecycleState
 import com.facebook.react.module.annotations.ReactModule
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.facebook.react.turbomodule.core.interfaces.TurboModule
@@ -29,25 +31,56 @@ import java.util.concurrent.ConcurrentLinkedQueue
 
 @ReactModule(name = ComTappSoSdkModule.NAME)
 class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
-  ReactContextBaseJavaModule(reactContext), TurboModule{
+  ReactContextBaseJavaModule(reactContext), TurboModule, LifecycleEventListener {
 
   companion object {
     const val NAME = "ComTappSoSdk"
     private const val FLUSH_RETRY_INTERVAL_MS = 100L
-    private const val FLUSH_RETRY_MAX_DURATION_MS = 2000L
   }
 
   private lateinit var tapp: Tapp
   private var listenerCount = 0
   private val eventQueue = ConcurrentLinkedQueue<Pair<String, WritableMap?>>()
   private val mainHandler = Handler(Looper.getMainLooper())
-  private var flushRetryStartTime: Long = 0
   private var isFlushRetryScheduled = false
+  private var isHostResumed = false
 
   init {
     Logger.logInfo("[$NAME] IS_NEW_ARCHITECTURE_ENABLED: ${BuildConfig.IS_NEW_ARCHITECTURE_ENABLED}")
   }
   override fun getName(): String = NAME
+
+  override fun initialize() {
+    super.initialize()
+    reactApplicationContext.addLifecycleEventListener(this)
+    isHostResumed = reactApplicationContext.lifecycleState == LifecycleState.RESUMED
+  }
+
+  override fun invalidate() {
+    reactApplicationContext.removeLifecycleEventListener(this)
+    mainHandler.removeCallbacksAndMessages(null)
+    eventQueue.clear()
+    listenerCount = 0
+    isFlushRetryScheduled = false
+    isHostResumed = false
+    super.invalidate()
+  }
+
+  override fun onHostResume() {
+    isHostResumed = true
+    if (listenerCount > 0) {
+      flushEvents()
+      scheduleFlushRetry()
+    }
+  }
+
+  override fun onHostPause() {
+    isHostResumed = false
+  }
+
+  override fun onHostDestroy() {
+    isHostResumed = false
+  }
 
   // Required by NativeEventEmitter
   @ReactMethod
@@ -60,8 +93,9 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
 
   // Required by NativeEventEmitter
   @ReactMethod
-  fun removeListeners(count: Int) {
-    listenerCount -= count
+  fun removeListeners(count: Double) {
+    // RN passes JS numbers as Double in Turbo host functions.
+    listenerCount -= count.toInt()
     if (listenerCount < 0) {
       listenerCount = 0
     }
@@ -86,26 +120,23 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
   }
 
   /**
-   * Schedule flush retries every 100ms for up to 2 seconds.
-   * This ensures buffered events are flushed even if React wasn't active initially.
+   * Schedule flush retries every 100ms while host is resumed and listeners exist.
+   * This keeps buffered events reliable across cold starts and React activation delays.
    */
   private fun scheduleFlushRetry() {
     if (isFlushRetryScheduled) return
     if (eventQueue.isEmpty()) return
 
     isFlushRetryScheduled = true
-    flushRetryStartTime = System.currentTimeMillis()
 
     mainHandler.postDelayed(object : Runnable {
       override fun run() {
-        val elapsed = System.currentTimeMillis() - flushRetryStartTime
-
         if (eventQueue.isEmpty() || listenerCount == 0) {
           isFlushRetryScheduled = false
           return
         }
 
-        if (elapsed > FLUSH_RETRY_MAX_DURATION_MS) {
+        if (!isHostResumed) {
           isFlushRetryScheduled = false
           return
         }
@@ -126,6 +157,13 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
     // If we have listeners and the React context is active, emit immediately
     if (listenerCount > 0 && isReactActive()) {
       mainHandler.post {
+        // Drain older queued events first to preserve order and avoid stuck buffered state.
+        while (listenerCount > 0 && isReactActive() && !eventQueue.isEmpty()) {
+          val event = eventQueue.poll()
+          if (event != null) {
+            emitNow(event.first, event.second)
+          }
+        }
         emitNow(eventName, params)
       }
     } else {
@@ -443,6 +481,74 @@ class ComTappSoSdkModule(reactContext: ReactApplicationContext) :
   @ReactMethod
   fun simulateTestEvent() {
      tapp.simulateTestEvent()
+  }
+
+  // DEBUG-only: Simulate a deferred link event for listener verification
+  @ReactMethod
+  fun simulateDeferredLink(payload: ReadableMap?) {
+    if (!BuildConfig.DEBUG) {
+      Log.w(NAME, "simulateDeferredLink is only available in DEBUG builds")
+      return
+    }
+
+    val safePayload = payload
+    val tappUrl = safePayload?.getString("tappUrl") ?: "tapp://simulated"
+    val attrTappUrl = safePayload?.getString("attrTappUrl") ?: "tapp://simulated/attributed"
+    val influencer = safePayload?.getString("influencer") ?: "test_influencer"
+    val isFirstSession = if (
+      safePayload?.hasKey("isFirstSession") == true && !safePayload.isNull("isFirstSession")
+    ) {
+      safePayload.getBoolean("isFirstSession")
+    } else {
+      true
+    }
+
+    val dataMap = Arguments.createMap()
+    if (safePayload?.hasKey("data") == true && !safePayload.isNull("data")) {
+      val rawData = safePayload.getMap("data")
+      if (rawData != null) {
+        val iterator = rawData.keySetIterator()
+        while (iterator.hasNextKey()) {
+          val key = iterator.nextKey()
+          when (rawData.getType(key)) {
+            ReadableType.String -> dataMap.putString(key, rawData.getString(key))
+            ReadableType.Number -> dataMap.putString(key, rawData.getDouble(key).toString())
+            ReadableType.Boolean -> dataMap.putString(key, rawData.getBoolean(key).toString())
+            ReadableType.Null -> dataMap.putString(key, null)
+            ReadableType.Map, ReadableType.Array -> {
+              Log.w(NAME, "simulateDeferredLink dropped nested data key: $key")
+            }
+          }
+        }
+      }
+    }
+
+    val result: WritableMap = Arguments.createMap().apply {
+      putBoolean("error", false)
+      putString("message", null)
+      putString("tappUrl", tappUrl)
+      putString("attrTappUrl", attrTappUrl)
+      putString("influencer", influencer)
+      putBoolean("isFirstSession", isFirstSession)
+      putString("deepLink", tappUrl)
+      putMap("data", dataMap)
+    }
+    emitOrBuffer("onDeferredLinkReceived", result)
+  }
+
+  // DEBUG-only: Simulate a fail resolving URL event for listener verification
+  @ReactMethod
+  fun simulateFailResolving(url: String?, errorMessage: String?) {
+    if (!BuildConfig.DEBUG) {
+      Log.w(NAME, "simulateFailResolving is only available in DEBUG builds")
+      return
+    }
+
+    val result: WritableMap = Arguments.createMap().apply {
+      putString("url", url ?: "tapp://unknown")
+      putString("error", errorMessage ?: "Simulated error for testing")
+    }
+    emitOrBuffer("onDidFailResolvingURL", result)
   }
 
   private fun didFailResolvingURL(response: RequestModels.FailResolvingUrlResponse) {
