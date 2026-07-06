@@ -124,19 +124,19 @@ RCT_EXPORT_METHOD(shouldProcess:(NSString *)deepLink
                   reject:(RCTPromiseRejectBlock)reject) {
   NSURL *url = [NSURL URLWithString:deepLink];
   if (!url) {
-    NSLog(@"Invalid URL: %@", deepLink);
+    NSLog(@"[ComTappSoSdk] shouldProcess received an invalid URL");
     resolve(@(NO));
     return;
   }
   BOOL result = [Tapp shouldProcessWithUrl:url];
-  NSLog(@"shouldProcess returned: %@ for URL: %@", result ? @"YES" : @"NO", deepLink);
+  NSLog(@"[ComTappSoSdk] shouldProcess result: %@", result ? @"YES" : @"NO");
   resolve(@(result));
 }
 #else
 RCT_EXPORT_METHOD(shouldProcess:(NSString *)deepLink
                   resolver:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject) {
-  NSLog(@"[ComTappSoSdk - OLD ARCH] shouldProcess called with deepLink: %@", deepLink);
+  NSLog(@"[ComTappSoSdk - OLD ARCH] shouldProcess called; deeplink present: %@", deepLink.length > 0 ? @"YES" : @"NO");
   NSURL *url = [NSURL URLWithString:deepLink];
   if (!url) {
     NSLog(@"[ComTappSoSdk - OLD ARCH] Invalid URL => resolving false");
@@ -152,7 +152,7 @@ RCT_EXPORT_METHOD(shouldProcess:(NSString *)deepLink
 RCT_EXPORT_METHOD(start:(NSString *)authToken
                   env:(NSString *)env
              tappToken:(NSString *)tappToken) {
-  NSLog(@"[ComTappSoSdk] start called with authToken: %@, env: %@, tappToken: %@", authToken, env, tappToken);
+  NSLog(@"[ComTappSoSdk] start called; authToken present: %@, tappToken present: %@", authToken.length > 0 ? @"YES" : @"NO", tappToken.length > 0 ? @"YES" : @"NO");
   NSString *bundleId = [[NSBundle mainBundle] bundleIdentifier];
   TappConfiguration *config = [[TappConfiguration alloc]
                                initWithAuthToken:authToken
@@ -202,7 +202,7 @@ RCT_EXPORT_METHOD(handleTappEvent:(double)eventAction
       return;
     }
     TappEvent *event = [[TappEvent alloc] initWithEventActionName:eventActionName metadata:metadata];
-    NSLog(@"handleTappEvent => %@ metadata: %@", eventActionName, metadata);
+    NSLog(@"[ComTappSoSdk] handleTappEvent called; action: %.0f, metadata key count: %lu", eventAction, (unsigned long)metadata.count);
     [Tapp handleTappEventWithEvent:event];
     resolve([NSString stringWithFormat:@"Tapp event handled: %f", eventAction]);
   }
@@ -235,7 +235,7 @@ RCT_EXPORT_METHOD(handleTappEvent:(double)eventAction
     @"data": linkData.data ?: @{},
     @"isFirstSession": @(linkData.isFirstSession)
   };
-  NSLog(@"[ComTappSoSdk] dictionaryFromLinkData => %@", result);
+  NSLog(@"[ComTappSoSdk] link data received; data key count: %lu, tapp URL present: %@, attributed URL present: %@", (unsigned long)linkData.data.count, linkData.tappURL ? @"YES" : @"NO", linkData.attributedTappURL ? @"YES" : @"NO");
   return result;
 }
 
@@ -265,7 +265,7 @@ RCT_EXPORT_METHOD(fetchLinkData:(NSString *)deepLink
   [Tapp fetchLinkDataFor:url completion:^(TappDeferredLinkData * _Nullable linkData, NSError * _Nullable error) {
     if (error) {
       // SDK/service error → resolve with error object (matches Android)
-      NSLog(@"[ComTappSoSdk] fetchLinkData SDK error: %@", error);
+      NSLog(@"[ComTappSoSdk] fetchLinkData SDK error; code: %ld", (long)error.code);
       NSDictionary *errorResponse = [self errorResponseWithMessage:error.localizedDescription];
       resolve(errorResponse);
     } else if (linkData) {
@@ -286,7 +286,7 @@ RCT_EXPORT_METHOD(fetchOriginLinkData:(RCTPromiseResolveBlock)resolve
   [Tapp fetchOriginLinkDataWithCompletion:^(TappDeferredLinkData * _Nullable linkData, NSError * _Nullable error) {
     if (error) {
       // SDK/service error → resolve with error object (matches Android)
-      NSLog(@"[ComTappSoSdk] fetchOriginLinkData SDK error: %@", error);
+      NSLog(@"[ComTappSoSdk] fetchOriginLinkData SDK error; code: %ld", (long)error.code);
       NSDictionary *errorResponse = [self errorResponseWithMessage:error.localizedDescription];
       resolve(errorResponse);
     } else if (linkData) {
@@ -312,7 +312,7 @@ RCT_EXPORT_METHOD(simulateDeferredLink:(NSDictionary *)payload) {
 #ifdef DEBUG
   // Guard against nil payload from JS
   NSDictionary *safePayload = payload ?: @{};
-  NSLog(@"[ComTappSoSdk] simulateDeferredLink called with: %@", safePayload);
+  NSLog(@"[ComTappSoSdk] simulateDeferredLink called; payload key count: %lu", (unsigned long)safePayload.count);
   
   // Build result on main thread to avoid any thread issues
   dispatch_async(dispatch_get_main_queue(), ^{
@@ -345,7 +345,7 @@ RCT_EXPORT_METHOD(simulateFailResolving:(NSString *)url errorMessage:(NSString *
   // Guard against nil values from JS
   NSString *safeUrl = url ?: @"tapp://unknown";
   NSString *safeError = errorMessage ?: @"Simulated error for testing";
-  NSLog(@"[ComTappSoSdk] simulateFailResolving called with url: %@, error: %@", safeUrl, safeError);
+  NSLog(@"[ComTappSoSdk] simulateFailResolving called; URL present: %@, error present: %@", safeUrl.length > 0 ? @"YES" : @"NO", safeError.length > 0 ? @"YES" : @"NO");
   
   // Build result and emit on main thread
   dispatch_async(dispatch_get_main_queue(), ^{
@@ -461,4 +461,3 @@ RCT_EXPORT_METHOD(simulateFailResolving:(NSString *)url errorMessage:(NSString *
 }
 
 @end
-
