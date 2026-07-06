@@ -29,6 +29,10 @@ import {
 } from '../../src/events';
 import { EventAction } from '../../src/Types';
 
+const SAMPLE_AUTH_TOKEN = '<YOUR_AUTH_TOKEN>';
+const SAMPLE_TAPP_TOKEN = '<YOUR_TAPP_TOKEN>';
+const SAMPLE_DEEP_LINK = 'https://example.com';
+
 const Section = ({
   title,
   children,
@@ -92,9 +96,7 @@ type HarnessEvent = {
 
 export default function App() {
   const [influencer, setInfluencer] = useState('');
-  const [testUrl, setTestUrl] = useState(
-    'https://nta.staging.tapp.so?t=mH1PtgOS'
-  );
+  const [testUrl, setTestUrl] = useState(SAMPLE_DEEP_LINK);
   const [listenersAttached, setListenersAttached] = useState(false);
   const [deferredEvents, setDeferredEvents] = useState(0);
   const [failEvents, setFailEvents] = useState(0);
@@ -295,9 +297,9 @@ export default function App() {
 
   useEffect(() => {
     start({
-      authToken: '16|UH7onZ80DAC6AuIHLNGGYy80kFAViP5TELjVbWJT11134e3c',
+      authToken: SAMPLE_AUTH_TOKEN,
       env: 'SANDBOX',
-      tappToken: 'A6zwAAy6EW',
+      tappToken: SAMPLE_TAPP_TOKEN,
     });
     appendHarnessEvent('system', 'SDK started');
 
