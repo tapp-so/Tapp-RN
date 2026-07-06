@@ -48,8 +48,6 @@ Pod::Spec.new do |s|
       s.dependency "ReactCommon/turbomodule/core"
     end
   end
-  # TODO: pin Tapp version when it is updated
-  s.dependency "Tapp"
-  # s.dependency "Tapp", "1.1.13"
-  s.dependency "Tapp-Networking"
+  s.dependency "Tapp", "= 1.1.22"
+  s.dependency "Tapp-Networking", "= 1.1.6"
 end
