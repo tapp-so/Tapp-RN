@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-11-DD
+
+### Breaking
+
+- iOS: Minimum iOS is now 15.0, required by `Tapp` `1.1.23` / `Tapp-Networking` `1.1.7`. Apps targeting iOS 13 or 14 must raise their deployment target.
+
+### Changed
+
+- iOS: Pinned native SDK dependencies:
+  - `Tapp` `1.1.23`
+  - `Tapp-Networking` `1.1.7`
+- iOS: The Tapp affiliate device-match request now uses the updated `/v1/ref/touch` endpoint. That behavior lives inside `Tapp` `1.1.23`. The request contents are unchanged.
+- Android: Bumped `Tapp-Native` to `1.1.6`.
+
+### Fixed
+
+- Android: A repeat install whose impression was already counted (within about 90 days) receives the deferred link (`onDeferredLinkReceived`) instead of a resolve failure (`onDidFailResolvingURL`).
+- Android: Tapp-Core now declares `android.permission.INTERNET`, which is merged into consuming apps. The React Native app template already declares it in the main manifest, so this only affects apps that removed it.
+- Android: The device-match request is retried at most once, and only after a network error, a timeout, HTTP 429, or HTTP 5xx. Other errors are not retried.
+- Android: The install is reported as not attributed (no JS event is emitted) instead of re-sending the device-match request on every cold start when the Play Install Referrer carries no Tapp match ID, when the backend answers 404 "Data miss-match", or when it answers 422 for a missing match ID after the real referrer was sent.
+
+### Notes
+
+- No JavaScript or TypeScript public API changes.
+- No React Native bridge signature changes.
+
 ## [1.1.1] - 2026-07-06
 
 ### Fixed

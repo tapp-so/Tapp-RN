@@ -107,7 +107,7 @@ dependencies {
   implementation "com.facebook.react:react-android"
   implementation "org.jetbrains.kotlin:kotlin-stdlib:${getExtOrDefault('kotlinVersion')}"
 
-  implementation("com.github.Tapp-so.Tapp-Android:Tapp-Native:1.1.5")
+  implementation("com.github.Tapp-so.Tapp-Android:Tapp-Native:1.1.6")
 }
 
 // namespace "com.comtappsosdk"
