@@ -1,10 +1,39 @@
 # Migration Guide
 
+## Upgrading to 2.0.0
+
+### Action Required
+
+#### 1. Raise the iOS deployment target to 15.0+
+
+`com-tapp-so-sdk` `2.0.0` depends on `Tapp` `1.1.23` and `Tapp-Networking` `1.1.7`, which require iOS 15.0.
+
+- In `ios/Podfile`, set `platform :ios, '15.0'` (or higher). If your Podfile uses `platform :ios, min_ios_version_supported`, check which value your React Native version returns.
+- In Xcode, set the app target's iOS Deployment Target (`IPHONEOS_DEPLOYMENT_TARGET`) to `15.0` or higher.
+
+React Native 0.76 and newer default to iOS 15.1 and need no change. Apps on React Native 0.70-0.75 must raise it: 0.70-0.72 default to iOS 12.4, and 0.73-0.75 default to iOS 13.4.
+
+Then re-run Pods:
+
+```sh
+cd ios
+pod update Tapp Tapp-Networking
+```
+
+`pod install` alone can fail against an existing `Podfile.lock` that still pins the older `Tapp` / `Tapp-Networking` versions.
+
+### No Action Needed
+
+- No JavaScript or TypeScript API changes.
+- No React Native bridge signature changes.
+
+## Upgrading to 1.1.0
+
 This document lists client-side actions needed when upgrading `com-tapp-so-sdk` to `1.1.0` (or newer) from `0.1.6` and earlier.
 
-## Action Required
+### Action Required
 
-### 1. Handle `fetchLinkData` and `fetchOriginLinkData` error responses from resolved promises
+#### 1. Handle `fetchLinkData` and `fetchOriginLinkData` error responses from resolved promises
 
 Runtime/SDK failures are now normalized to a resolved response with `error: true` (instead of always rejecting the promise).
 
@@ -43,9 +72,9 @@ try {
 
 Apply the same pattern to `fetchOriginLinkData()`.
 
-## Recommended Validation
+### Recommended Validation
 
-### 1. Verify listener cleanup on Android
+#### 1. Verify listener cleanup on Android
 
 If your app adds/removes listeners for:
 - `onDeferredLinkReceived`
@@ -53,7 +82,7 @@ If your app adds/removes listeners for:
 
 test mount/unmount and screen navigation flows once after upgrading. The Android listener detach crash path is fixed.
 
-### 2. Re-run iOS Pods after upgrade
+#### 2. Re-run iOS Pods after upgrade
 
 After bumping SDK version in your app:
 
@@ -62,7 +91,7 @@ cd ios
 pod install
 ```
 
-## No Action Needed
+### No Action Needed
 
 - Example app changes in this repository are not published to npm and do not affect client apps.
 - Debug simulation helpers (`simulateDeferredLink`, `simulateFailResolving`) are for development/testing only.

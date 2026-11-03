@@ -5,14 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.0] - 2026-11-DD
-
-### Breaking
-
-- iOS: Minimum iOS is now 15.0, required by `Tapp` `1.1.23` / `Tapp-Networking` `1.1.7`. Apps targeting iOS 13 or 14 must raise their deployment target.
+## [2.0.0] - 2026-11-03
 
 ### Changed
 
+- **BREAKING** iOS: Minimum iOS is now 15.0, required by `Tapp` `1.1.23` / `Tapp-Networking` `1.1.7`. Apps targeting iOS 13 or 14 must raise their deployment target.
 - iOS: Pinned native SDK dependencies:
   - `Tapp` `1.1.23`
   - `Tapp-Networking` `1.1.7`
