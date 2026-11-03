@@ -1,7 +1,7 @@
 require "json"
 
 # Define the minimum iOS version supported
-min_ios_version_supported = "13.0"
+min_ios_version_supported = "15.0"
 
 package = JSON.parse(File.read(File.join(__dir__, "package.json")))
 folly_compiler_flags = '-DFOLLY_NO_CONFIG -DFOLLY_MOBILE=1 -DFOLLY_USE_LIBCPP=1 -Wno-comma -Wno-shorten-64-to-32'
@@ -48,6 +48,6 @@ Pod::Spec.new do |s|
       s.dependency "ReactCommon/turbomodule/core"
     end
   end
-  s.dependency "Tapp", "= 1.1.22"
-  s.dependency "Tapp-Networking", "= 1.1.6"
+  s.dependency "Tapp", "= 1.1.23"
+  s.dependency "Tapp-Networking", "= 1.1.7"
 end
