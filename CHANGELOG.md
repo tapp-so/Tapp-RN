@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-11-12
+
+### Changed
+
+- iOS: Bumped the `Tapp` pin to `1.1.24`; `Tapp-Networking` remains pinned to `1.1.7`.
+
+### Fixed
+
+- iOS: `Tapp` `1.1.24` includes the stale-keychain affiliate configuration fix from Tapp-iOS.
+- iOS: Fixed the podspec `s.source` URL to use the real GitHub repository, `https://github.com/tapp-so/Tapp-RN.git`.
+
 ## [2.0.0] - 2026-11-03
 
 ### Changed

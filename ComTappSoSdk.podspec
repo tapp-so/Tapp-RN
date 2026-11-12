@@ -15,7 +15,7 @@ Pod::Spec.new do |s|
   s.authors      = package["author"]
 
   s.platforms    = { :ios => min_ios_version_supported }
-  s.source       = { :git => "https://www.tapp.so/.git", :tag => "#{s.version}" }
+  s.source       = { :git => "https://github.com/tapp-so/Tapp-RN.git", :tag => "#{s.version}" }
 
   # Keep architecture behavior explicit:
   # - New Arch: generated specs are compiled by ReactCodegen, so exclude local generated files.
@@ -48,6 +48,6 @@ Pod::Spec.new do |s|
       s.dependency "ReactCommon/turbomodule/core"
     end
   end
-  s.dependency "Tapp", "= 1.1.23"
+  s.dependency "Tapp", "= 1.1.24"
   s.dependency "Tapp-Networking", "= 1.1.7"
 end
