@@ -1,5 +1,18 @@
 # Migration Guide
 
+## Upgrading to 2.0.1
+
+`com-tapp-so-sdk` `2.0.1` pins `Tapp` `1.1.24` and `Tapp-Networking` `1.1.7`. The minimum iOS version remains 15.0. There are no JavaScript or TypeScript API changes.
+
+Update Pods after upgrading:
+
+```sh
+cd ios
+pod update Tapp Tapp-Networking
+```
+
+`pod install` alone can fail against an existing `Podfile.lock` that still pins older `Tapp` / `Tapp-Networking` versions.
+
 ## Upgrading to 2.0.0
 
 ### Action Required
