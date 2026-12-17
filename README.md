@@ -391,4 +391,4 @@ pod install
 
 ## License
 
-See [LICENSE](./LICENSE) for full licensing and usage terms.
+MIT. See [LICENSE](./LICENSE).
