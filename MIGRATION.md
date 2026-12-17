@@ -1,5 +1,25 @@
 # Migration Guide
 
+## Upgrading to the next release (unreleased)
+
+The iOS `Tapp` pin moves from `1.1.24` to `1.1.25`. There are no JavaScript or TypeScript API changes.
+
+`Tapp` `1.1.25` is not on CocoaPods trunk. Add these two lines at the top of your `ios/Podfile`:
+
+```ruby
+source 'https://github.com/tapp-so/Specs.git'   # must come first
+source 'https://cdn.cocoapods.org/'
+```
+
+CocoaPods trunk is read-only since December 2026, so `Tapp` `1.1.25` and later are published only to [tapp-so/Specs](https://github.com/tapp-so/Specs). Both lines are required, in this order: once a Podfile declares any source, CocoaPods stops adding its default one.
+
+Then update Pods:
+
+```sh
+cd ios
+pod update Tapp Tapp-Networking
+```
+
 ## Upgrading to 2.0.1
 
 `com-tapp-so-sdk` `2.0.1` pins `Tapp` `1.1.24` and `Tapp-Networking` `1.1.7`. The minimum iOS version remains 15.0. There are no JavaScript or TypeScript API changes.

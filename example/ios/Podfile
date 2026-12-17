@@ -1,3 +1,7 @@
+# Tapp 1.1.25 and later are published only to tapp-so/Specs.
+source 'https://github.com/tapp-so/Specs.git'   # must come first
+source 'https://cdn.cocoapods.org/'
+
 ENV['RCT_NEW_ARCH_ENABLED'] = '1'
 
 # Resolve react_native_pods.rb with node to allow for hoisting

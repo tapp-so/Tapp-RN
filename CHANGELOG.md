@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- iOS: Bumped the `Tapp` pin to `1.1.25`; `Tapp-Networking` remains pinned to `1.1.7`.
+- iOS: `Tapp` `1.1.25` is published only to the `tapp-so/Specs` CocoaPods repo. Apps must add `source 'https://github.com/tapp-so/Specs.git'` followed by `source 'https://cdn.cocoapods.org/'` to their Podfile. See MIGRATION.md.
+
+### Fixed
+
+- iOS: `Tapp.shouldProcess` and `fetchLinkData` apply the same check under an MMP affiliate.
+- iOS: Deferred link data is stored even when no delegate is set, so `fetchOriginLinkData` can return it.
+
 ## [2.0.1] - 2026-11-12
 
 ### Changed
