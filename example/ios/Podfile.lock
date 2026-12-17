@@ -27,7 +27,7 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - SocketRocket
-    - Tapp (= 1.1.24)
+    - Tapp (= 1.1.25)
     - Tapp-Networking (= 1.1.7)
     - Yoga
   - DoubleConversion (1.1.6)
@@ -2371,7 +2371,7 @@ PODS:
     - React-utils (= 0.81.1)
     - SocketRocket
   - SocketRocket (0.7.1)
-  - Tapp (1.1.24):
+  - Tapp (1.1.25):
     - Tapp-Networking
   - Tapp-Networking (1.1.7)
   - Yoga (0.0.0)
@@ -2454,9 +2454,10 @@ DEPENDENCIES:
   - Yoga (from `../node_modules/react-native/ReactCommon/yoga`)
 
 SPEC REPOS:
+  https://github.com/tapp-so/Specs.git:
+    - Tapp
   trunk:
     - SocketRocket
-    - Tapp
     - Tapp-Networking
 
 EXTERNAL SOURCES:
@@ -2610,7 +2611,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   boost: 7e761d76ca2ce687f7cc98e698152abd03a18f90
-  ComTappSoSdk: e83dd0ef2882fff3c03641858036629fb9597b7c
+  ComTappSoSdk: 1c22f54e56c24ae897efd9949060a62aeb6d6096
   DoubleConversion: cb417026b2400c8f53ae97020b2be961b59470cb
   fast_float: b32c788ed9c6a8c584d114d0047beda9664e7cc6
   FBLazyVector: b8f1312d48447cca7b4abc21ed155db14742bd03
@@ -2682,10 +2683,10 @@ SPEC CHECKSUMS:
   ReactCodegen: 7aaf71af219f9f5daa7ad0c8457f3b148aaed563
   ReactCommon: e5df435ef0892875b7d503fbe3ec73a1a3712049
   SocketRocket: d4aabe649be1e368d1318fdf28a022d714d65748
-  Tapp: f81b6b6d4e2872231aa735ea46327064ac752089
+  Tapp: 74ef56614cf42ffdbfc33311cddc360ba323f50e
   Tapp-Networking: 9a90df85acf7d9ec4804649896a1b2815a05cd1b
   Yoga: f95f7e60346fa6828def95fbe5017346ccc8940e
 
-PODFILE CHECKSUM: 9880034bfabc446e4eef0f231262658284f4519b
+PODFILE CHECKSUM: 5d403bb6d68fc42e24b448984f23d772600913d1
 
 COCOAPODS: 1.16.2
