@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- iOS: Bumped the `Tapp` pin to `1.1.25`; `Tapp-Networking` remains pinned to `1.1.7`.
+- iOS: Bumped the `Tapp` pin to `1.1.26` and the `Tapp-Networking` pin to `1.1.8`. These native versions give SDK errors readable descriptions, for example when Tapp rejects the credentials (HTTP 401).
 - iOS: `Tapp` `1.1.25` is published only to the `tapp-so/Specs` CocoaPods repo. Apps must add `source 'https://github.com/tapp-so/Specs.git'` followed by `source 'https://cdn.cocoapods.org/'` to their Podfile. See MIGRATION.md.
 
 ### Fixed
