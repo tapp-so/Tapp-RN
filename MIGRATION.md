@@ -2,7 +2,7 @@
 
 ## Upgrading to the next release (unreleased)
 
-The iOS `Tapp` pin moves from `1.1.24` to `1.1.25`. There are no JavaScript or TypeScript API changes.
+The iOS `Tapp` pin moves from `1.1.24` to `1.1.26` and the `Tapp-Networking` pin from `1.1.7` to `1.1.8`. There are no JavaScript or TypeScript API changes.
 
 `Tapp` `1.1.25` is not on CocoaPods trunk. Add these two lines at the top of your `ios/Podfile`:
 
