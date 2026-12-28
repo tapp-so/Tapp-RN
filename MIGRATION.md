@@ -1,6 +1,6 @@
 # Migration Guide
 
-## Upgrading to the next release (unreleased)
+## Upgrading to 2.0.2
 
 The iOS `Tapp` pin moves from `1.1.24` to `1.1.26` and the `Tapp-Networking` pin from `1.1.7` to `1.1.8`. There are no JavaScript or TypeScript API changes.
 
